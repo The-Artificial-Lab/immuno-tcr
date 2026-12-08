@@ -1,0 +1,17 @@
+{
+  "train": "/home/claude/kampanya/recon/PaccMann_TITAN/datasets/strict_split/fold0/train.csv",
+  "global_rate": 0.5,
+  "learned_mean": 0.5,
+  "oracle_mean": 0.8136,
+  "per_file": [
+    {
+      "file": "test.csv",
+      "n": 2116,
+      "n_epitopes": 8,
+      "overlap_with_train": 0,
+      "learned_auroc": 0.5,
+      "oracle_auroc": 0.8136,
+      "positive_rate": 0.5
+    }
+  ]
+}

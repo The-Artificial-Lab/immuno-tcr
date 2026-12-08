@@ -1,0 +1,66 @@
+{
+ "n_alleles": 22,
+ "evaluable_alleles": [
+  "HLA-A*01:01",
+  "HLA-A*02:01",
+  "HLA-A*03:01",
+  "HLA-A*11:01",
+  "HLA-A*24:02",
+  "HLA-A*32:01",
+  "HLA-B*07:02",
+  "HLA-B*08:01",
+  "HLA-B*35:01"
+ ],
+ "unevaluable_alleles": [
+  "HLA-C*04:01",
+  "HLA-B*51:01",
+  "HLA-C*06:02",
+  "HLA-B*18:01",
+  "HLA-C*07:02",
+  "HLA-A*26:01",
+  "HLA-B*44:02",
+  "HLA-B*15:01",
+  "HLA-B*27:05",
+  "HLA-C*03:04",
+  "HLA-C*05:01",
+  "HLA-B*57:01",
+  "HLA-A*31:01"
+ ],
+ "hw_carrier_evaluable": 0.8302,
+ "hw_carrier_unevaluable": 0.8086,
+ "hw_carrier_a0201_only": 0.36,
+ "hw_carrier_all": 0.9675,
+ "per_benchmark": {
+  "held_out_v1": {
+   "HLA-A*02:01": 33,
+   "HLA-A*01:01": 22,
+   "HLA-A*11:01": 14,
+   "HLA-A*03:01": 10,
+   "HLA-A*02:10": 3,
+   "HLA-A*24:02": 4,
+   "HLA-A*24:07": 1,
+   "HLA-A*32:01": 1
+  },
+  "immrep23": {
+   "HLA-A*01:01": 6,
+   "HLA-B*35:01": 2,
+   "HLA-A*02:01": 6,
+   "HLA-B*08:01": 2,
+   "HLA-B*07:02": 3,
+   "HLA-A*11:01": 1
+  },
+  "annotation_balanced_v2": {
+   "HLA-A*02:01": 60,
+   "HLA-A*01:01": 22,
+   "HLA-A*02:03": 3,
+   "HLA-A*11:01": 16,
+   "HLA-A*03:01": 11,
+   "HLA-A*24:02": 5,
+   "HLA-C*08:02": 2,
+   "HLA-A*02:10": 6,
+   "HLA-A*24:07": 2,
+   "HLA-B*07:02": 7,
+   "HLA-A*32:01": 2
+  }
+ }
+}

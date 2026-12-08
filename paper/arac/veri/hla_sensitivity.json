@@ -1,0 +1,165 @@
+{
+ "baseline_carrier": 0.8086,
+ "n_unevaluable": 13,
+ "n_alleles": 22,
+ "ci95": [
+  0.8037,
+  0.8134
+ ],
+ "ci95_width_points": 0.97,
+ "leave_one_out": [
+  {
+   "allele": "HLA-C*04:01",
+   "freq": 0.18,
+   "carrier_after": 0.7154,
+   "gain_points": 9.3
+  },
+  {
+   "allele": "HLA-B*51:01",
+   "freq": 0.11,
+   "carrier_after": 0.7584,
+   "gain_points": 5.0
+  },
+  {
+   "allele": "HLA-C*06:02",
+   "freq": 0.1,
+   "carrier_after": 0.7638,
+   "gain_points": 4.5
+  },
+  {
+   "allele": "HLA-B*18:01",
+   "freq": 0.07,
+   "carrier_after": 0.7788,
+   "gain_points": 3.0
+  },
+  {
+   "allele": "HLA-C*07:02",
+   "freq": 0.06,
+   "carrier_after": 0.7834,
+   "gain_points": 2.5
+  },
+  {
+   "allele": "HLA-A*26:01",
+   "freq": 0.06,
+   "carrier_after": 0.7834,
+   "gain_points": 2.5
+  },
+  {
+   "allele": "HLA-B*44:02",
+   "freq": 0.05,
+   "carrier_after": 0.788,
+   "gain_points": 2.1
+  },
+  {
+   "allele": "HLA-B*15:01",
+   "freq": 0.0355,
+   "carrier_after": 0.7943,
+   "gain_points": 1.4
+  },
+  {
+   "allele": "HLA-B*27:05",
+   "freq": 0.0327,
+   "carrier_after": 0.7955,
+   "gain_points": 1.3
+  },
+  {
+   "allele": "HLA-C*03:04",
+   "freq": 0.03,
+   "carrier_after": 0.7966,
+   "gain_points": 1.2
+  },
+  {
+   "allele": "HLA-C*05:01",
+   "freq": 0.0253,
+   "carrier_after": 0.7986,
+   "gain_points": 1.0
+  },
+  {
+   "allele": "HLA-B*57:01",
+   "freq": 0.0175,
+   "carrier_after": 0.8018,
+   "gain_points": 0.7
+  },
+  {
+   "allele": "HLA-A*31:01",
+   "freq": 0.0156,
+   "carrier_after": 0.8025,
+   "gain_points": 0.6
+  }
+ ],
+ "cumulative": [
+  {
+   "k": 0,
+   "remaining": 13,
+   "carrier": 0.8086
+  },
+  {
+   "k": 1,
+   "remaining": 12,
+   "carrier": 0.7154
+  },
+  {
+   "k": 2,
+   "remaining": 11,
+   "carrier": 0.6407
+  },
+  {
+   "k": 3,
+   "remaining": 10,
+   "carrier": 0.5564
+  },
+  {
+   "k": 4,
+   "remaining": 9,
+   "carrier": 0.4872
+  },
+  {
+   "k": 5,
+   "remaining": 8,
+   "carrier": 0.4196
+  },
+  {
+   "k": 6,
+   "remaining": 7,
+   "carrier": 0.3431
+  },
+  {
+   "k": 7,
+   "remaining": 6,
+   "carrier": 0.2722
+  },
+  {
+   "k": 8,
+   "remaining": 5,
+   "carrier": 0.2176
+  },
+  {
+   "k": 9,
+   "remaining": 4,
+   "carrier": 0.1638
+  },
+  {
+   "k": 10,
+   "remaining": 3,
+   "carrier": 0.1113
+  },
+  {
+   "k": 11,
+   "remaining": 2,
+   "carrier": 0.0646
+  },
+  {
+   "k": 12,
+   "remaining": 1,
+   "carrier": 0.031
+  },
+  {
+   "k": 13,
+   "remaining": 0,
+   "carrier": 0.0
+  }
+ ],
+ "n_persons": 10700,
+ "sims": 2000,
+ "seed": 17
+}

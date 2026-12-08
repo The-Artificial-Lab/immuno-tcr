@@ -1,0 +1,17 @@
+{
+  "train": "/home/claude/kampanya/recon/bm2-lab_PanPep/Data/majority_training_dataset.csv",
+  "global_rate": 0.5,
+  "learned_mean": 0.5,
+  "oracle_mean": 0.5,
+  "per_file": [
+    {
+      "file": "majority_testing_dataset.csv",
+      "n": 5230,
+      "n_epitopes": 25,
+      "overlap_with_train": 25,
+      "learned_auroc": 0.5,
+      "oracle_auroc": 0.5,
+      "positive_rate": 0.5
+    }
+  ]
+}

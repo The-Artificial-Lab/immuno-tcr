@@ -1,0 +1,95 @@
+{
+  "train": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/epitcr/train.csv",
+  "n_train": 321498,
+  "n_epitope": 437,
+  "n_single_class": 403,
+  "global_rate": 0.020762,
+  "two_class_rate_min": 0.0001563721657544957,
+  "two_class_rate_max": 0.21405902887972073,
+  "per_test": [
+    {
+      "file": "test01.csv",
+      "n": 73501,
+      "n_epitope": 445,
+      "n_two_class": 32,
+      "auroc_all": 0.9622062173480563,
+      "auroc_two_class_only": 0.9144161503743198,
+      "two_class_row_share": 0.6325
+    },
+    {
+      "file": "test02.csv",
+      "n": 72457,
+      "n_epitope": 431,
+      "n_two_class": 31,
+      "auroc_all": 0.9628541471372333,
+      "auroc_two_class_only": 0.9116433475487044,
+      "two_class_row_share": 0.6144
+    },
+    {
+      "file": "test03.csv",
+      "n": 73931,
+      "n_epitope": 442,
+      "n_two_class": 33,
+      "auroc_all": 0.9620638806817725,
+      "auroc_two_class_only": 0.9177559888425713,
+      "two_class_row_share": 0.6536
+    },
+    {
+      "file": "test04.csv",
+      "n": 74007,
+      "n_epitope": 470,
+      "n_two_class": 36,
+      "auroc_all": 0.9622270315269875,
+      "auroc_two_class_only": 0.9229024652361135,
+      "two_class_row_share": 0.7049
+    },
+    {
+      "file": "test05.csv",
+      "n": 75272,
+      "n_epitope": 447,
+      "n_two_class": 33,
+      "auroc_all": 0.9640866399574574,
+      "auroc_two_class_only": 0.9206723748409393,
+      "two_class_row_share": 0.6489
+    },
+    {
+      "file": "test06.csv",
+      "n": 73534,
+      "n_epitope": 451,
+      "n_two_class": 33,
+      "auroc_all": 0.9628625442958256,
+      "auroc_two_class_only": 0.9196771950674383,
+      "two_class_row_share": 0.6555
+    },
+    {
+      "file": "test07.csv",
+      "n": 70257,
+      "n_epitope": 438,
+      "n_two_class": 33,
+      "auroc_all": 0.9624295293724883,
+      "auroc_two_class_only": 0.9180180944903276,
+      "two_class_row_share": 0.6537
+    },
+    {
+      "file": "test08.csv",
+      "n": 72424,
+      "n_epitope": 420,
+      "n_two_class": 33,
+      "auroc_all": 0.9627248053567764,
+      "auroc_two_class_only": 0.9151101768208884,
+      "two_class_row_share": 0.6518
+    },
+    {
+      "file": "test09.csv",
+      "n": 72379,
+      "n_epitope": 426,
+      "n_two_class": 37,
+      "auroc_all": 0.9609242265271605,
+      "auroc_two_class_only": 0.9220015144740848,
+      "two_class_row_share": 0.7253
+    }
+  ],
+  "mean_auroc_all": 0.9624865580226398,
+  "mean_auroc_two_class_only": 0.9180219230772653,
+  "mean_two_class_row_share": 0.6600807184785059
+}

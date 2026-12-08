@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.ckpt
+*.pt
+*.pth
+figures/
+paper/immüno_tcr/figures/

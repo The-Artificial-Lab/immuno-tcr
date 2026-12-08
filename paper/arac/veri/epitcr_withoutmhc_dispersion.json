@@ -1,0 +1,149 @@
+{
+  "train": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/epitcr_nomhc/train.csv",
+  "n_train": 321365,
+  "n_epitope": 507,
+  "n_single_class": 477,
+  "global_rate": 0.020799,
+  "two_class_rate_min": 0.0001550387596899225,
+  "two_class_rate_max": 0.14218504966021955,
+  "per_test": [
+    {
+      "file": "test01.csv",
+      "n": 72908,
+      "n_epitope": 484,
+      "n_two_class": 28,
+      "auroc_all": 0.9772922403774117,
+      "auroc_two_class_only": 0.9047862426391341,
+      "two_class_row_share": 0.5405
+    },
+    {
+      "file": "test02.csv",
+      "n": 72919,
+      "n_epitope": 488,
+      "n_two_class": 30,
+      "auroc_all": 0.9763659115092443,
+      "auroc_two_class_only": 0.9081025661896293,
+      "two_class_row_share": 0.5764
+    },
+    {
+      "file": "test03.csv",
+      "n": 73645,
+      "n_epitope": 503,
+      "n_two_class": 31,
+      "auroc_all": 0.9759446255579582,
+      "auroc_two_class_only": 0.9119359135546228,
+      "two_class_row_share": 0.597
+    },
+    {
+      "file": "test04.csv",
+      "n": 73645,
+      "n_epitope": 475,
+      "n_two_class": 28,
+      "auroc_all": 0.9771529074621804,
+      "auroc_two_class_only": 0.9066468864951761,
+      "two_class_row_share": 0.5433
+    },
+    {
+      "file": "test05.csv",
+      "n": 74008,
+      "n_epitope": 507,
+      "n_two_class": 33,
+      "auroc_all": 0.9753752541864549,
+      "auroc_two_class_only": 0.9154276663025472,
+      "two_class_row_share": 0.6313
+    },
+    {
+      "file": "test06.csv",
+      "n": 74019,
+      "n_epitope": 493,
+      "n_two_class": 34,
+      "auroc_all": 0.9763637486160662,
+      "auroc_two_class_only": 0.9189180354914448,
+      "two_class_row_share": 0.65
+    },
+    {
+      "file": "test07.csv",
+      "n": 73337,
+      "n_epitope": 479,
+      "n_two_class": 30,
+      "auroc_all": 0.9778323818172373,
+      "auroc_two_class_only": 0.913932779129576,
+      "two_class_row_share": 0.5762
+    },
+    {
+      "file": "test08.csv",
+      "n": 73348,
+      "n_epitope": 501,
+      "n_two_class": 30,
+      "auroc_all": 0.9752693679920285,
+      "auroc_two_class_only": 0.9051042230755345,
+      "two_class_row_share": 0.5781
+    },
+    {
+      "file": "test09.csv",
+      "n": 73172,
+      "n_epitope": 504,
+      "n_two_class": 29,
+      "auroc_all": 0.9765343745717427,
+      "auroc_two_class_only": 0.9063876884687665,
+      "two_class_row_share": 0.5601
+    },
+    {
+      "file": "test10.csv",
+      "n": 73183,
+      "n_epitope": 486,
+      "n_two_class": 30,
+      "auroc_all": 0.97739060813432,
+      "auroc_two_class_only": 0.9100128565144419,
+      "two_class_row_share": 0.5761
+    },
+    {
+      "file": "test11.csv",
+      "n": 73568,
+      "n_epitope": 502,
+      "n_two_class": 32,
+      "auroc_all": 0.9762745056131384,
+      "auroc_two_class_only": 0.9137753674207109,
+      "two_class_row_share": 0.6123
+    },
+    {
+      "file": "test12.csv",
+      "n": 73568,
+      "n_epitope": 495,
+      "n_two_class": 32,
+      "auroc_all": 0.9759938609875433,
+      "auroc_two_class_only": 0.9140860609734077,
+      "two_class_row_share": 0.6157
+    },
+    {
+      "file": "test13.csv",
+      "n": 74118,
+      "n_epitope": 498,
+      "n_two_class": 32,
+      "auroc_all": 0.9756301584620694,
+      "auroc_two_class_only": 0.9120212993583573,
+      "two_class_row_share": 0.6118
+    },
+    {
+      "file": "test14.csv",
+      "n": 74129,
+      "n_epitope": 482,
+      "n_two_class": 32,
+      "auroc_all": 0.9763951370984368,
+      "auroc_two_class_only": 0.9138677167074564,
+      "two_class_row_share": 0.6155
+    },
+    {
+      "file": "test15.csv",
+      "n": 69245,
+      "n_epitope": 493,
+      "n_two_class": 31,
+      "auroc_all": 0.9758316086054908,
+      "auroc_two_class_only": 0.9099451663338554,
+      "two_class_row_share": 0.5945
+    }
+  ],
+  "mean_auroc_all": 0.9763764460660883,
+  "mean_auroc_two_class_only": 0.9109966979103107,
+  "mean_two_class_row_share": 0.591918070095398
+}

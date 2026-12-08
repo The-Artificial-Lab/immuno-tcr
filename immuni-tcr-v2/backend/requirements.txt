@@ -1,0 +1,24 @@
+torch>=2.0.0
+transformers>=4.35.0
+pandas>=2.0.0
+numpy>=1.24.0
+scikit-learn>=1.3.0
+scipy>=1.10.0
+tqdm>=4.65.0
+pyyaml>=6.0
+matplotlib>=3.7.0
+biopython>=1.81
+python-Levenshtein>=0.23.0
+peptides>=0.5.0
+wandb>=0.16.0
+streamlit>=1.30.0
+huggingface_hub>=0.20.0
+sceptr>=1.2.0
+tidytcells>=2.0.0
+TumorDecon>=1.1.1  # scripts/precompute_tme_reference.py — CIBERSORT/LM22, serve.py'nin çalışma-zamanı bağımlılığı DEĞİL (sadece offline precompute script'i kullanır)
+mhcflurry>=2.2.1  # scripts/build_gbm_neoantigen_candidates.py — Class I bağlanma tahmini, aynı şekilde sadece offline script (model ağırlıkları: `python -m mhcflurry.downloads fetch`)
+pepsickle>=0.1.3  # scripts/build_gbm_processing_reference.py — proteazomal kesim tahmini (OHSU), sadece offline script
+lifelines>=0.30.3  # scripts/build_gbm_survival_context_reference.py — Kaplan-Meier sağkalım analizi, sadece offline script
+python-multipart>=0.0.9  # serve.py::POST /patient-tme — GERÇEK çalışma-zamanı bağımlılığı (dosya yükleme), diğerleri gibi offline değil
+h5py>=3.16.0  # scripts/build_gbm_spatial_immune_reference.py — 10x Visium h5 matrix okuma, sadece offline script
+

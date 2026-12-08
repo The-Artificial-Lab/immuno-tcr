@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this code or the release recipes, please cite the manuscript below."
+# NOTE: the author list is not final — co-authors and CRediT roles are being settled before submission (see the manuscript).
+title: "ImmunO-TCR: audit, boundary conditions and release recipes for TCR-epitope binding benchmarks"
+abstract: >-
+  Code, audit scripts and hashed release recipes behind the ImmunO-TCR
+  manuscript. No row-level third-party data is redistributed; see
+  DATA_LICENSE.md.
+type: software
+license: MIT
+repository-code: "https://github.com/The-Artificial-Lab/immuno-tcr"
+authors:
+  - family-names: Abdukodirov
+    given-names: Abdullokh
+    affiliation: "Biruni University"
+preferred-citation:
+  type: article
+  title: "ImmunO-TCR: audit, boundary conditions and release recipes for TCR-epitope binding benchmarks"
+  status: submitted
+  year: 2027
+  authors:
+    - family-names: Abdukodirov
+      given-names: Abdullokh
+      affiliation: "Biruni University"

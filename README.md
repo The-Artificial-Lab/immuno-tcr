@@ -1,0 +1,136 @@
+# ImmunO-TCR — audit, boundary conditions and release recipes
+
+This repository holds the code and the measurement outputs behind the
+ImmunO-TCR manuscript: an audit of TCR–epitope binding benchmarks, the
+boundary condition a benchmark has to meet before a reported AUROC means
+anything, and the recipes that let anyone rebuild our evaluation sets from
+the original sources.
+
+It is a **clean publication repository**: it contains only what the paper
+needs for reproducibility. Files were copied without git history, so no
+earlier state of the project is carried over. The private development
+repository is not published.
+
+> Status: pre-submission. Numbers below are produced by the scripts in this
+> repository; see `paper/arac/veri/*.json` for the raw outputs they read.
+
+## No row-level data is distributed here
+
+The three sources behind our evaluation sets (VDJdb, Adaptive MIRA /
+ImmuneCODE, McPAS-TCR) do not permit redistribution of derived row-level
+data — VDJdb's licence carries an ND clause, the other two declare no
+licence at all. See `DATA_LICENSE.md` for the full chain, with the file and
+date each licence was read from.
+
+So we publish a **recipe, not the data**:
+
+| In the recipe | Not in the recipe |
+|---|---|
+| `row_id` — first 16 hex of `sha256(source\|cdr3b\|epitope)` | CDR3β sequence |
+| `source` — source name | epitope sequence |
+| `label` — our label | HLA allele |
+| `pair_origin` — how a negative was constructed (ours) | V/J gene names |
+| `n` — group multiplicity | |
+
+`row_id` is one-way. To turn it back into rows you need the source itself —
+which you already have once you have accepted its terms and downloaded it.
+
+Rebuild:
+
+```bash
+python immuni-tcr-v2/backend/lab/scripts/release/rebuild_from_recipe.py \
+    --recipe immuni-tcr-v2/backend/data/release/annotation_balanced_v2_recipe.csv \
+    --source VDJdb=/your/vdjdb.tsv \
+    --source MIRA=/your/mira.csv \
+    --source mcpas=/your/mcpas.csv \
+    --out annotation_balanced_v2.csv
+```
+
+The script prints the match rate. Full reproduction is **7,826/7,826** for
+`annotation_balanced_v2` and **15,715/15,715** for `held_out_v1`; a lower
+rate means your source snapshot differs from ours, which is a fact to
+report alongside your numbers, not a bug. A round-trip test on 2026-12-05
+matched 7,826/7,826 with multiset equality over eight columns, so the
+recipe is lossless. Details: `immuni-tcr-v2/backend/data/release/README.md`.
+
+## Layout
+
+```
+immuni-tcr-v2/backend/
+  lab/scripts/            audit scripts (stdlib only, no torch needed)
+    leakage_table.py                per-epitope positive-rate dispersion + null bands
+    shortcut_audit.py               metadata-only shortcut channels
+    epitope_identity_baseline.py    learnable epitope-identity baseline
+    epitope_rate_dispersion.py      rate dispersion (IQR) of a set
+    cohort_separability.py          D3a capacity / D3b overlap
+    hla_population_coverage.py      population coverage of an HLA panel
+    hla_coverage_sensitivity.py     sensitivity of that coverage
+    population_evaluability.py      how much of a population is evaluable
+    tcr_metrics.py, tcr_schema.py   shared metrics and schema
+    compare_runs.py                 compare evaluation runs
+    build_annotation_balanced_eval.py  build an annotation-balanced set
+    score_checkpoint_on_csv.py      score a checkpoint (needs torch, see below)
+    release/                make_recipe.py, rebuild_from_recipe.py
+    kampanya/               third-party benchmark normalisation and inspection
+  data/release/           the two recipe CSVs + their README
+  lab/graf/, src/core/    model graph and feature code, only as needed by
+                          score_checkpoint_on_csv.py
+  configs/experiments/    the single production config (v4)
+paper/arac/
+  make_figures_v3.py      manuscript figures, from paper/arac/veri/*.json
+  check_figures.py        figure acceptance tests (FIGUR_STANDARDI.md §3)
+  veri/                   our own measurement outputs (no third-party rows)
+```
+
+## Running the audits
+
+Everything in `lab/scripts/` other than `score_checkpoint_on_csv.py` is
+Python standard library only — no torch, no model, no GPU:
+
+```bash
+cd immuni-tcr-v2/backend
+python lab/scripts/leakage_table.py --help
+python lab/scripts/shortcut_audit.py --csv <your rebuilt set> --json out.json
+```
+
+They take a CSV you rebuilt from a recipe (or any benchmark of your own in
+the same schema), so you can run the boundary condition against your data
+without ever touching ours.
+
+Figures:
+
+```bash
+pip install matplotlib numpy pandas scipy scikit-learn pillow
+python paper/arac/make_figures_v3.py --outdir figures/
+python paper/arac/check_figures.py
+```
+
+### The one heavy path
+
+`score_checkpoint_on_csv.py` scores a trained checkpoint on a CSV. It needs
+`torch`, `transformers`, the feature code under `src/core/`, the graph code
+under `lab/graf/`, and a checkpoint. Checkpoints are not in git — they are
+deposited separately (Zenodo record, DOI to be added here on publication).
+Install from `immuni-tcr-v2/backend/requirements.txt`.
+
+This is the only path that reproduces the paper's number about our own
+model, so it is published even though the rest of the training stack is not.
+
+## Licences
+
+- **Code** — MIT, see `LICENSE`.
+- **Our own measurement outputs** (`paper/arac/veri/*.json`, composition
+  tables, null bands) and **the recipes** — CC BY 4.0. They contain no
+  third-party rows.
+- **Source data** — not redistributed. `DATA_LICENSE.md` records the chain.
+
+## Citation
+
+See `CITATION.cff`. The manuscript reference will be added here when it is
+available.
+
+## A note on language
+
+The project's internal documents and script docstrings are in Turkish; the
+manuscript and this README are in English. Script `--help` output is
+Turkish in places. The command-line interfaces themselves are English.

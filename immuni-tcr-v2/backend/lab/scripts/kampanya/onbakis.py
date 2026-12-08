@@ -1,0 +1,13 @@
+import csv, collections, sys
+for path in sys.argv[1:]:
+    with open(path, newline='', encoding='utf-8', errors='replace') as f:
+        rd = csv.DictReader(f)
+        cols = rd.fieldnames
+        rows = list(rd)
+    lab = next((c for c in cols if c.lower() in ('label','binder','y','class')), None)
+    print(f"{path.split('recon/')[-1]:62s} n={len(rows):>7} kolon={cols}")
+    if lab:
+        c = collections.Counter(r[lab] for r in rows)
+        print(f"   etiket '{lab}': {dict(c)}")
+    else:
+        print("   etiket kolonu YOK -> |p-n| tanimsiz")

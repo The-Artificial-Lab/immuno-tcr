@@ -1,0 +1,302 @@
+# configs/experiments/model_v3_generalist_combo_v4_categorical_negs.yaml
+# ==============================================================================
+# KATMAN 1 KAPSAMLILAŞTIRMA -- FIRSAT #22 + #29 + #2 + #16, TEK RETRAIN
+# ==============================================================================
+# Adım 4 (bilineer Atchley bias) 3 denemede kapatıldıktan sonra, kullanıcı
+# Katman 1'in Katman 2/3'ün üzerine fine-tune edeceği TEMEL olduğunu vurgulayıp
+# daha kapsamlı hale getirilmesini istedi. Bu config, üç bağımsız-ama-ucuz
+# fırsatı TEK retrain'de birleştiriyor (üçü de opt-in, tek tek de test
+# edilebilir -- confound riski not edildi, EVAL_HELD_OUT_V1.md'de açıkça
+# belirtilecek):
+#
+#   1. Fırsat #22 (LIT_11) + #29 (LIT_13) -- negative_sampling.strategy:
+#      categorical_hla. random_mispair'in gözden kaçırdığı boşluk: aday
+#      negatif epitop seçerken HLA'yı hiç dikkate almıyordu. Yeni strateji
+#      adayları ÖNCE aynı HLA allel-grubuna, sonra aynı locus'a daraltıyor
+#      (uygun aday yoksa tam-rastgeleye düşüyor) + min-Levenshtein epitop-
+#      mesafe kısıtı (yanlış-negatif riskini azaltır).
+#
+#   2. Fırsat #16 (LIT_08) -- vdjdb_clean_master.csv'ye eklenen contam_weight
+#      sütunu (10x-Genomics kaynaklı satırlar için 0.3, diğerleri 1.0)
+#      artık sample_weight'e opt-in çarpan olarak giriyor (combiner.
+#      preserve_columns ile taşınıyor).
+#
+#   3. Fırsat #2 (LIT_04/06) -- V/J gen kategorik kodlaması. Yeni
+#      `gene_encoder` node'u (mlp_block, in=130) fusion_proj'a 4. girdi
+#      olarak ekleniyor (in_dim 1440->1920). Veri zaten mevcuttu, hiç
+#      kullanılmıyordu.
+#
+# Warm-start: combo1'in checkpoint'inden başlıyor (strict=False) -- ESM
+# omurgası, cross-attention, hla_encoder, binding_head isim+şekil eşleşerek
+# transfer olacak; fusion_proj (şekil değişti) ve gene_encoder (yeni) rastgele
+# init'te kalacak, sadece bu iki katman sıfırdan öğrenilecek.
+#
+# Diğer her şey (mimari iskelet, seed, split, loss, ESM ayarları) combo1 ile
+# BİREBİR AYNI -- karşılaştırma temiz kalsın diye.
+# ==============================================================================
+
+run_name: model_v3_generalist_combo_v4_categorical_negs
+seed: 42
+model:
+  architecture: graph
+  hidden_dim: 480
+  nodes:
+  - id: esm_cdr3b
+    type: esm_backbone
+    params:
+      esm_model: facebook/esm2_t12_35M_UR50D
+      frozen_layers: 8
+    inputs:
+      input_ids: batch.cdr3b_ids
+      attention_mask: batch.cdr3b_mask
+    weight_share: esm
+    lr_group: esm
+  - id: esm_epitope
+    type: esm_backbone
+    params:
+      esm_model: facebook/esm2_t12_35M_UR50D
+      frozen_layers: 8
+    inputs:
+      input_ids: batch.epitope_ids
+      attention_mask: batch.epitope_mask
+    weight_share: esm
+    lr_group: esm
+  - id: cdr3b_fusion
+    type: atchley_fusion
+    params:
+      hidden_dim: 480
+      dropout: 0.15
+      alpha_init: 0.1
+      proj_bias: true
+      proj_activation: gelu
+      proj_dropout: true
+      post_norm: false
+      post_dropout: false
+    inputs:
+      hidden: esm_cdr3b
+      atchley: batch.cdr3b_atchley
+    lr_group: cross_attn
+  - id: epitope_fusion
+    type: atchley_fusion
+    params:
+      hidden_dim: 480
+      dropout: 0.15
+      alpha_init: 0.1
+      proj_bias: true
+      proj_activation: gelu
+      proj_dropout: true
+      post_norm: false
+      post_dropout: false
+    inputs:
+      hidden: esm_epitope
+      atchley: batch.epitope_atchley
+    lr_group: cross_attn
+  - id: cross_attn_1
+    type: asymmetric_bidir_cross_attn
+    params:
+      hidden_dim: 480
+      num_heads: 8
+      dropout: 0.15
+      tcr_weight: 0.7
+      epi_weight: 0.3
+    inputs:
+      cdr3b: cdr3b_fusion
+      epitope: epitope_fusion
+      cdr3b_mask: batch.cdr3b_mask
+      epitope_mask: batch.epitope_mask
+    outputs:
+    - cdr3b
+    - epitope
+    lr_group: cross_attn
+  - id: cdr3b_pool
+    type: af2_attention_pool
+    params:
+      hidden_dim: 480
+      dropout: 0.15
+      af2_lambda: 0.0
+    inputs:
+      hidden: cross_attn_1.cdr3b
+      mask: batch.cdr3b_mask
+    lr_group: cross_attn
+  - id: epitope_pool
+    type: af2_attention_pool
+    params:
+      hidden_dim: 480
+      dropout: 0.15
+      af2_lambda: 0.0
+    inputs:
+      hidden: cross_attn_1.epitope
+      mask: batch.epitope_mask
+    lr_group: cross_attn
+  - id: hla_encoder
+    type: mlp_block
+    params:
+      in_dim: 714
+      out_dim: 480
+      dropout: 0.15
+      activation: gelu
+      norm: true
+    inputs:
+      parts:
+      - batch.hla_encoded
+    lr_group: hla_encoder
+  - id: gene_encoder
+    type: mlp_block
+    params:
+      in_dim: 130
+      out_dim: 480
+      dropout: 0.15
+      activation: gelu
+      norm: true
+    inputs:
+      parts:
+      - batch.vj_gene_encoded
+    lr_group: gene_encoder
+  - id: fusion_proj
+    type: mlp_block
+    params:
+      in_dim: 1920
+      out_dim: 480
+      dropout: 0.15
+      activation: gelu
+      norm: true
+    inputs:
+      parts:
+      - cdr3b_pool
+      - epitope_pool
+      - hla_encoder
+      - gene_encoder
+    lr_group: head
+  - id: binding_head
+    type: mlp_head
+    params:
+      in_dim: 480
+      hidden_dims:
+      - 240
+      dropout: 0.15
+    inputs:
+      x: fusion_proj
+    lr_group: head
+  output:
+    binding_logit: binding_head
+  lr_groups:
+    esm:
+      lr: 1.0e-05
+      weight_decay: 0.01
+    cross_attn:
+      lr: 0.0001
+      weight_decay: 0.01
+    hla_encoder:
+      lr: 5.0e-05
+      weight_decay: 0.01
+    gene_encoder:
+      lr: 5.0e-05
+      weight_decay: 0.01
+    head:
+      lr: 0.0002
+      weight_decay: 0.0
+training:
+  epochs: 25
+  batch_size: 16
+  early_stop_patience: 6
+  early_stop_metric: val_auprc_ood
+  use_stratified_sampler: true
+  warmup_epochs: 2
+  warm_start_checkpoint: checkpoints/model_v3_generalist_combo_unfreeze_randomneg/best_model.pt
+  loss:
+    type: model_e_ranking
+    focal_gamma: 2.0
+    focal_alpha: 0.84
+    label_smoothing: 0.05
+    lambda_ranking: 0.5
+    ranking_margin: 0.3
+data:
+  combiner:
+    preserve_columns:
+    - v_gene
+    - j_gene
+    - contam_weight
+  sources:
+  - path: data/processed/vdjdb_clean_master.csv
+    source_name: VDJdb
+  - path: data/processed/mcpas_clean_master.csv
+    source_name: McPAS
+  - path: data/processed/neotcr_clean_master.csv
+    source_name: NeoTCR
+  - path: data/processed/tdc_clean_master.csv
+    source_name: TDC_Weber_PanPep
+  - path: data/models/model_d/processed/cedar_processed.csv
+    source_name: CEDAR
+  - path: data/sources/mira_pos_master.csv
+    source_name: MIRA_POS
+  - path: data/sources/mira_neg_master.csv
+    source_name: MIRA_NEG
+  - path: data/raw/IMMREP23-main/data/solutions.csv
+    source_name: ImmRep23
+    mapping:
+      CDR3b: cdr3b
+      Peptide: epitope
+      HLA: hla
+      Label: label
+  cleaning:
+    cdr3_len:
+    - 8
+    - 25
+    epi_len:
+    - 8
+    - 15
+    motif: ^C[A-Z]+[FWY]$
+  balancing:
+    apply: true
+    epitope_cap:
+      apply: true
+      max_percentage: 0.04
+    hla_cap:
+      apply: true
+      target_hla: HLA-A*02:01
+      max_share: 0.2
+    class_balance:
+      apply: true
+      target_pos_ratio: 0.4
+      fallback_source: MIRA_NEG
+  splitting:
+    strategy: cdr3b_strict
+    test_size: 0.15
+    val_size: 0.15
+    few_shot_gbm: true
+    gbm_epitopes:
+    - RMFPNAPYL
+    - IVLDAEHAK
+    - LEEKKGNYV
+    - ILDTAGKEEY
+  negative_sampling:
+    strategy: categorical_hla
+    swaps_per_positive: 4
+    min_epitope_edit_distance: 1
+    seed: 42
+  tokenize:
+    compute_epitope_idx: true
+    compute_turkey_hla_weight: true
+    compute_vj_gene: true
+  turkey_hla_weighting:
+    apply: true
+    gbm_oversample_factor: 2.0
+evaluation:
+  metrics:
+  - auprc
+  - auc_roc
+  - mcc
+  - sensitivity_95spec
+  - calibration_ece
+  generate_plots: true
+wandb:
+  project: immuno-tcr
+  enabled: true
+  tags:
+  - teknofest2026
+  - model-v3
+  - katman1-kapsamlilastirma
+  - categorical-hla-negatives
+  - vj-gene
+  - 10x-contam-weight
+  - warm-start

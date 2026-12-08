@@ -1,0 +1,201 @@
+[
+  {
+    "path": "/home/claude/kampanya/norm/attntap_vdjdb_test.csv",
+    "mapping": {
+      "cdr3b": "cdr3b",
+      "epitope": "epitope",
+      "label": "label"
+    },
+    "missing": [
+      "v_gene",
+      "j_gene",
+      "hla",
+      "source"
+    ],
+    "n_rows": 15254,
+    "channels": {
+      "epitop pozitif-oranı": {
+        "empirical": 0.8935,
+        "closed_form": 0.8935,
+        "n_groups": 56,
+        "pure_groups": 0,
+        "construction_label": false,
+        "null_band": 0.0162,
+        "above_null": true
+      },
+      "TCR tekrar sayısı": {
+        "empirical": 0.5,
+        "closed_form": null,
+        "null_band": 0.0072,
+        "above_null": false
+      },
+      "len(CDR3b) [kontrol]": {
+        "empirical": 0.5,
+        "closed_form": null,
+        "null_band": 0.0135,
+        "above_null": false
+      }
+    },
+    "n_pos": 7627,
+    "n_neg": 7627,
+    "kind": "iki-sinifli"
+  },
+  {
+    "path": "/home/claude/kampanya/norm/attntap_mcpas_test.csv",
+    "mapping": {
+      "cdr3b": "cdr3b",
+      "epitope": "epitope",
+      "label": "label"
+    },
+    "missing": [
+      "v_gene",
+      "j_gene",
+      "hla",
+      "source"
+    ],
+    "n_rows": 3840,
+    "channels": {
+      "epitop pozitif-oranı": {
+        "empirical": 0.796,
+        "closed_form": 0.796,
+        "n_groups": 25,
+        "pure_groups": 0,
+        "construction_label": false,
+        "null_band": 0.0291,
+        "above_null": true
+      },
+      "TCR tekrar sayısı": {
+        "empirical": 0.5,
+        "closed_form": null,
+        "null_band": 0.0158,
+        "above_null": false
+      },
+      "len(CDR3b) [kontrol]": {
+        "empirical": 0.5,
+        "closed_form": null,
+        "null_band": 0.0279,
+        "above_null": false
+      }
+    },
+    "n_pos": 1920,
+    "n_neg": 1920,
+    "kind": "iki-sinifli"
+  },
+  {
+    "path": "/home/claude/kampanya/norm/dlptcr_trb_test.csv",
+    "mapping": {
+      "cdr3b": "cdr3b",
+      "epitope": "epitope",
+      "label": "label",
+      "v_gene": "v_gene"
+    },
+    "missing": [
+      "j_gene",
+      "hla",
+      "source"
+    ],
+    "n_rows": 2822,
+    "channels": {
+      "v_gene anotasyonu var": {
+        "empirical": 0.5,
+        "closed_form": 0.5,
+        "p": 1.0,
+        "n": 1.0,
+        "dagilim": {
+          "GERCEK": 2822,
+          "BELIRSIZ": 0,
+          "BOS": 0
+        },
+        "null_band": 0.0,
+        "above_null": false
+      },
+      "epitop pozitif-oranı": {
+        "empirical": 0.6226,
+        "closed_form": 0.6226,
+        "n_groups": 221,
+        "pure_groups": 82,
+        "construction_label": false,
+        "null_band": 0.0287,
+        "above_null": true
+      },
+      "adlandırma biçimi": {
+        "empirical": 0.5043,
+        "closed_form": 0.5043,
+        "n_groups": 2,
+        "pure_groups": 0,
+        "construction_label": false,
+        "null_band": 0.0198,
+        "above_null": false
+      },
+      "TCR tekrar sayısı": {
+        "empirical": 0.5174,
+        "closed_form": null,
+        "null_band": 0.006,
+        "above_null": true
+      },
+      "len(CDR3b) [kontrol]": {
+        "empirical": 0.3754,
+        "closed_form": null,
+        "null_band": 0.0306,
+        "above_null": true
+      }
+    },
+    "n_pos": 1411,
+    "n_neg": 1411,
+    "kind": "iki-sinifli"
+  },
+  {
+    "path": "/home/claude/kampanya/norm/dlptcr_tra_test.csv",
+    "mapping": {
+      "cdr3b": "cdr3b",
+      "epitope": "epitope",
+      "label": "label",
+      "v_gene": "v_gene"
+    },
+    "missing": [
+      "j_gene",
+      "hla",
+      "source"
+    ],
+    "n_rows": 2410,
+    "channels": {
+      "v_gene anotasyonu var": {
+        "empirical": 0.5,
+        "closed_form": 0.5,
+        "p": 0.0,
+        "n": 0.0,
+        "dagilim": {
+          "GERCEK": 0,
+          "BELIRSIZ": 0,
+          "BOS": 2410
+        },
+        "null_band": 0.0,
+        "above_null": false
+      },
+      "epitop pozitif-oranı": {
+        "empirical": 0.5,
+        "closed_form": 0.5,
+        "n_groups": 144,
+        "pure_groups": 0,
+        "construction_label": false,
+        "null_band": 0.0,
+        "above_null": false
+      },
+      "TCR tekrar sayısı": {
+        "empirical": 0.5212,
+        "closed_form": null,
+        "null_band": 0.0079,
+        "above_null": true
+      },
+      "len(CDR3b) [kontrol]": {
+        "empirical": 0.4976,
+        "closed_form": null,
+        "null_band": 0.0325,
+        "above_null": false
+      }
+    },
+    "n_pos": 1205,
+    "n_neg": 1205,
+    "kind": "iki-sinifli"
+  }
+]
