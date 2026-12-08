@@ -1,28 +1,30 @@
-"""Bu belge hangi soruya cevap veriyor: bir checkpoint'i, üretim çıkarım
-yolunun aynısıyla, herhangi bir CSV üzerinde nasıl skorlarım?
+"""Question this document answers: how do I score a checkpoint on an arbitrary
+CSV using exactly the production inference path?
 
-NEDEN AYRI BİR SCRIPT
-    `run_eval.py` tokenize edilmiş `.pt` ister; `data/tokens/` repoda boş.
-    `src/inference/model_service.py` ham diziden skora giden tam yolu zaten
-    içeriyor ama CHECKPOINT/CONFIG sabitleri v4'e çivili. Bu script o yolu
-    BİREBİR tekrarlar (aynı tokenizer, aynı ileri geçiş, aynı sigmoid) ve
-    yalnızca checkpoint/config'i parametreleştirir. Böylece üretimde dağıtılan
-    çıkarım yoluyla skorlanmış olur — makalede bu söylenebilir.
+WHY THIS IS A SEPARATE SCRIPT
+    `run_eval.py` expects tokenized `.pt` files, and `data/tokens/` is empty in
+    the repo. `src/inference/model_service.py` already holds the complete path
+    from raw sequence to score, but its CHECKPOINT/CONFIG constants are nailed
+    to v4. This script reproduces that path EXACTLY (same tokenizer, same
+    forward pass, same sigmoid) and only parameterizes the checkpoint/config.
+    The result is therefore scored with the inference path that ships in
+    production -- which is what the paper can claim.
 
-EN KESKİN DENEY: --mask-genes
-    Gen kanalının katkısını ölçmenin en temiz yolu iki farklı checkpoint'i
-    (v4 vs v4b) karşılaştırmak DEĞİL — onlar ayrı eğitimler, aralarındaki fark
-    yalnızca gen kanalı değil. Daha keskin olan: AYNI checkpoint'i iki kez
-    skorlamak, bir kez gerçek genlerle, bir kez genler UNKNOWN'a maskelenmiş.
-    Aradaki fark, o modelin gen kanalından gelen katkısıdır — tek bir eğitim,
-    tek bir ağırlık kümesi, tek değişken.
+THE SHARPEST EXPERIMENT: --mask-genes
+    The cleanest way to measure the gene channel's contribution is NOT to
+    compare two different checkpoints (v4 vs v4b) -- those are separate
+    training runs and the gene channel is not the only thing that differs
+    between them. The sharper design: score the SAME checkpoint twice, once
+    with real genes and once with the genes masked to UNKNOWN. The difference
+    is that model's contribution from the gene channel -- one training run, one
+    set of weights, one variable.
 
-    `annotation_balanced_v1.csv` üzerinde koşulduğunda bu, projenin manşet
-    iddiasını doğrudan sınar:
-      fark BÜYÜK kalirsa  -> gen sinyali gercek, kazanc kisayol degildi
-      fark KAYBOLURSA     -> +0.134 tamamen anotasyon-varligi kisayoluydu
+    Run on `annotation_balanced_v1.csv`, this directly tests the project's
+    headline claim:
+      if the difference HOLDS UP -> the gene signal is real, the gain was not a shortcut
+      if the difference VANISHES -> the +0.134 was entirely the annotation-presence shortcut
 
-Kullanım (5090'da):
+Usage (on the 5090):
     export PYTHONPATH=.
     python3 lab/scripts/score_checkpoint_on_csv.py \
         --checkpoint checkpoints/model_v3_generalist_combo_v4_categorical_negs/best_model.pt \
@@ -30,11 +32,11 @@ Kullanım (5090'da):
         --input  data/benchmarks/annotation_balanced_v1.csv \
         --output lab/results/evaluations/rowlevel/v4__annotation_balanced_v1.csv
 
-    # ayni checkpoint, genler maskeli (tek degisken):
+    # same checkpoint, genes masked (single variable):
     python3 lab/scripts/score_checkpoint_on_csv.py ... --mask-genes \
         --output lab/results/evaluations/rowlevel/v4_nogene__annotation_balanced_v1.csv
 
-Sonra (GPU gerekmez):
+Then (no GPU needed):
     python3 lab/scripts/tcr_metrics.py lab/results/.../v4__annotation_balanced_v1.csv
 """
 
@@ -47,7 +49,7 @@ import tempfile
 from pathlib import Path
 
 ESM_MODEL = "facebook/esm2_t12_35M_UR50D"
-DEFAULT_BATCH = 256   # 5090'da rahat; diziler 8-25 aminoasit
+DEFAULT_BATCH = 256   # comfortable on the 5090; sequences are 8-25 amino acids
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -59,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--output", required=True)
     ap.add_argument("--batch-size", type=int, default=DEFAULT_BATCH)
     ap.add_argument("--mask-genes", action="store_true",
-                    help="v_gene/j_gene'i UNKNOWN'a zorla — gen kanalini kapatir")
+                    help="force v_gene/j_gene to UNKNOWN -- switches the gene channel off")
     a = ap.parse_args(argv)
 
     import pandas as pd
@@ -74,9 +76,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"GPU: {torch.cuda.get_device_name(0)}  sm_{cap[0]}{cap[1]}  "
               f"torch {torch.__version__}")
         if cap[0] >= 12 and tuple(int(x) for x in torch.__version__.split(".")[:2]) < (2, 7):
-            print("  UYARI: Blackwell (sm_120) PyTorch 2.7+ / CUDA 12.8+ ister.")
+            print("  WARNING: Blackwell (sm_120) requires PyTorch 2.7+ / CUDA 12.8+.")
     else:
-        print(f"GPU yok — CPU'da koşuyor (torch {torch.__version__}). Yavaş olacak.")
+        print(f"No GPU -- running on CPU (torch {torch.__version__}). This will be slow.")
 
     with open(a.config, encoding="utf-8") as fh:
         config = yaml.safe_load(fh)
@@ -88,9 +90,9 @@ def main(argv: list[str] | None = None) -> int:
     with open(a.input, newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     if not rows:
-        raise SystemExit("girdi bos")
-    print(f"girdi: {a.input}  ({len(rows)} satir)")
-    print(f"gen kanali: {'MASKELI (UNKNOWN)' if a.mask_genes else 'gercek v_gene/j_gene'}")
+        raise SystemExit("input is empty")
+    print(f"input: {a.input}  ({len(rows)} rows)")
+    print(f"gene channel: {'MASKED (UNKNOWN)' if a.mask_genes else 'real v_gene/j_gene'}")
 
     def gene(r: dict, key: str) -> str | None:
         if a.mask_genes:
@@ -98,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
         v = r.get(key, "") or ""
         return v if v not in ("", "UNKNOWN", "NA", "nan", "None") else None
 
-    # model_service.predict_pairs ile BIREBIR ayni yol
+    # EXACTLY the same path as model_service.predict_pairs
     df = pd.DataFrame([{
         "cdr3b": r["cdr3b"], "epitope": r["epitope"], "hla": r.get("hla", "UNKNOWN"),
         "v_gene": gene(r, "v_gene"), "j_gene": gene(r, "j_gene"), "label": 0,
@@ -124,8 +126,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {end}/{n}", flush=True)
 
     if len(scores) != n:
-        raise RuntimeError(f"{n} satir icin {len(scores)} skor — tokenizer satir "
-                           "sayisini korumadi, sonuc kullanilamaz")
+        raise RuntimeError(f"{len(scores)} scores for {n} rows -- the tokenizer did "
+                           "not preserve the row count, the result is unusable")
 
     Path(a.output).parent.mkdir(parents=True, exist_ok=True)
     fields = ["cdr3b", "epitope", "hla", "label", "source", "v_gene", "j_gene",
@@ -135,9 +137,9 @@ def main(argv: list[str] | None = None) -> int:
         w.writeheader()
         for r, s in zip(rows, scores):
             w.writerow({**r, "model_score": s, "genes_masked": int(a.mask_genes)})
-    print(f"\nyazildi: {a.output}")
+    print(f"\nwritten: {a.output}")
     print(f"checkpoint: {a.checkpoint}")
-    print("\nsonraki adim (GPU gerekmez):")
+    print("\nnext step (no GPU needed):")
     print(f"  python3 lab/scripts/tcr_metrics.py {a.output}")
     return 0
 

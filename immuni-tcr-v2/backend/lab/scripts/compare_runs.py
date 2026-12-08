@@ -1,22 +1,24 @@
-"""Bu belge hangi soruya cevap veriyor: iki skorlama koşusu arasındaki fark,
-istatistiksel olarak sıfırdan ayırt edilebilir mi?
+"""Question this document answers: is the difference between two scoring runs
+statistically distinguishable from zero?
 
-NEDEN AYRI BİR ARAÇ
-    İki macro-AUROC'u çıkarıp "fark +0.007" demek yetmez; o fark gürültüden
-    ayırt edilemiyorsa iddia yok demektir. Bu script eşleştirilmiş (aynı
-    epitop, aynı satırlar) karşılaştırma yapar ve üç şeyi birlikte basar:
-      · epitop-başına eşleştirilmiş fark ve ortalaması
-      · bootstrap %95 güven aralığı (epitoplar yeniden örneklenerek)
-      · permütasyon p-değeri (iki koşunun etiketi epitop başına rastgele
-        değiştirilerek — eşleştirilmiş işaret testi)
-    Ayrıca her koşu için TEK BAŞINA bir etiket-permütasyon null bandı verir:
-    "bu macro-AUROC şanstan ayırt edilebiliyor mu".
+WHY THIS IS A SEPARATE TOOL
+    Subtracting two macro-AUROCs and saying "the difference is +0.007" is not
+    enough; if that difference cannot be told apart from noise, there is no
+    claim. This script runs a paired comparison (same epitopes, same rows) and
+    prints three things together:
+      - the paired per-epitope difference and its mean
+      - a bootstrap 95% confidence interval (resampling epitopes)
+      - a permutation p-value (flipping each epitope's run label at random --
+        a paired sign test)
+    It also reports a label-permutation null band for each run ON ITS OWN:
+    "is this macro-AUROC distinguishable from chance at all".
 
-KURAL
-    Her sayı kendisini üreten tanımla birlikte basılır. macro-AUROC tanımı
-    `tcr_metrics.py`'den adıyla gelir (SPEC_REPORTED / SPEC_STRICT).
+RULE
+    Every number is printed together with the definition that produced it. The
+    macro-AUROC definition comes from `tcr_metrics.py` by name
+    (SPEC_REPORTED / SPEC_STRICT).
 
-Kullanım:
+Usage:
     python3 lab/scripts/compare_runs.py \
         --a "v4=lab/results/.../v4__annot_balanced_v2.csv" \
         --b "v4_nogene=lab/results/.../v4_nogene__annot_balanced_v2.csv" \
@@ -50,7 +52,7 @@ def per_epitope(groups: dict, min_pos: int, min_neg: int) -> dict[str, float]:
 
 
 def null_band(groups: dict, spec: dict, n_perm: int, seed: int) -> tuple[float, float, float]:
-    """Etiketleri epitop içinde karıştırarak null macro-AUROC dağılımı."""
+    """Null macro-AUROC distribution from shuffling labels within each epitope."""
     rng = random.Random(seed)
     vals = []
     for _ in range(n_perm):
@@ -81,7 +83,7 @@ def paired(a: dict[str, float], b: dict[str, float], n_boot: int,
         s = [d[rng.randrange(len(d))] for _ in range(len(d))]
         boots.append(statistics.mean(s))
     boots.sort()
-    # esleştirilmiş isaret-permutasyonu: her epitopta farkin isaretini cevir
+    # paired sign permutation: flip the sign of the difference at each epitope
     cnt = 0
     for _ in range(n_perm):
         s = statistics.mean([x if rng.random() < 0.5 else -x for x in d])
@@ -91,14 +93,14 @@ def paired(a: dict[str, float], b: dict[str, float], n_boot: int,
         "n": len(d), "mean": obs,
         "ci_lo": boots[int(0.025 * n_boot)], "ci_hi": boots[int(0.975 * n_boot)],
         "p": (cnt + 1) / (n_perm + 1),
-        "kazandi": sum(1 for x in d if x > 0), "kaybetti": sum(1 for x in d if x < 0),
-        "en_buyuk": sorted(zip(d, shared), reverse=True)[:5],
-        "en_kucuk": sorted(zip(d, shared))[:5],
+        "won": sum(1 for x in d if x > 0), "lost": sum(1 for x in d if x < 0),
+        "largest": sorted(zip(d, shared), reverse=True)[:5],
+        "smallest": sorted(zip(d, shared))[:5],
     }
 
 
 def baselines(path: str, spec: dict) -> dict[str, float]:
-    """Modelsiz temel cizgiler — modelin GECMESI gereken bar."""
+    """Model-free baselines -- the bar the model has to CLEAR."""
     with open(path, newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     byep = collections.defaultdict(list)
@@ -122,23 +124,25 @@ def baselines(path: str, spec: dict) -> dict[str, float]:
 
     out = {}
     for name, fn in (
-        ("HLA-kanonik-alel kurali",
+        ("HLA-canonical-allele rule",
          lambda r, e: 1.0 if r["hla"] == canon.get(e) else 0.0),
-        ("len(CDR3b) (sinyalsiz kontrol)",
+        ("len(CDR3b) (no-signal control)",
          lambda r, e: float(len(r["cdr3b"]))),
     ):
         g = {e: [(fn(r, e), int(r["label"])) for r in rs] for e, rs in byep.items()}
         m = macro_auroc(g, **spec)
         out[name] = m.value
-    # dizi-benzerligi (leave-one-out en yakin baglayici)
+    # sequence similarity (leave-one-out nearest binder)
     #
-    # DIKKAT — bu temel cizgi EN AZ 2 POZITIF ister. Tek pozitifli bir epitopta
-    # leave-one-out TANIMSIZDIR: pozitifin kiyaslanacak baska pozitifi yoktur
-    # (skor 0.0'a duser) ama negatifler o tek pozitife kiyaslanip >0 alir, yani
-    # AUROC mekanik olarak 0.0 cikar. v2 setinde 95 epitobun 35'i (%37) tek
-    # pozitifli; bu epitoplar dahil edilirse temel cizgi 0.59'dan 0.35'e duser
-    # ve "negatifler baglayicilara daha cok benziyor" gibi YANLIS okunur.
-    # Bu hata bir kez hem bu araca hem GPU oturumuna girdi (0.350 bildirildi).
+    # CAREFUL -- this baseline needs AT LEAST 2 POSITIVES. For an epitope with a
+    # single positive, leave-one-out is UNDEFINED: that positive has no other
+    # positive to compare against (its score collapses to 0.0) while the
+    # negatives are compared against that single positive and score >0, so the
+    # AUROC comes out mechanically at 0.0. In the v2 set 35 of 95 epitopes (37%)
+    # have a single positive; including them drops the baseline from 0.59 to
+    # 0.35 and invites the WRONG reading "negatives look more like binders".
+    # This mistake made it into both this tool and a GPU session once (0.350 was
+    # reported).
     g = {}
     skipped_1pos = 0
     for e, rs in byep.items():
@@ -150,17 +154,17 @@ def baselines(path: str, spec: dict) -> dict[str, float]:
                       for p in pos if p != r["cdr3b"]), default=0.0),
                  int(r["label"])) for r in rs]
     m = macro_auroc(g, **spec)
-    out[f"dizi-benzerligi (>=2 poz; {skipped_1pos} tek-pozitifli epitop atlandi, n={m.n_epitopes})"] = m.value
+    out[f"sequence similarity (>=2 pos; {skipped_1pos} single-positive epitopes skipped, n={m.n_epitopes})"] = m.value
     return out
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--a", required=True, metavar="ETIKET=YOL")
-    ap.add_argument("--b", required=True, metavar="ETIKET=YOL")
+    ap.add_argument("--a", required=True, metavar="LABEL=PATH")
+    ap.add_argument("--b", required=True, metavar="LABEL=PATH")
     ap.add_argument("--baseline-csv", default=None,
-                    help="modelsiz temel cizgiler icin benchmark CSV'si")
+                    help="benchmark CSV used for the model-free baselines")
     ap.add_argument("--spec", default="reported", choices=("reported", "strict"))
     ap.add_argument("--n-perm", type=int, default=1000)
     ap.add_argument("--n-boot", type=int, default=2000)
@@ -176,71 +180,72 @@ def main(argv: list[str] | None = None) -> int:
     ma, mb = macro_auroc(ga, **spec), macro_auroc(gb, **spec)
 
     print("=" * 74)
-    print(f"KARSILASTIRMA  ({spec_name}: {ma.spec})")
+    print(f"COMPARISON  ({spec_name}: {ma.spec})")
     print("=" * 74)
     print(f"{la:22s} macro-AUROC = {ma.value:.4f}  (n={ma.n_epitopes})")
     print(f"{lb:22s} macro-AUROC = {mb.value:.4f}  (n={mb.n_epitopes})")
 
-    print(f"\nNULL BANDI ({a.n_perm} etiket permutasyonu, epitop icinde):")
+    print(f"\nNULL BAND ({a.n_perm} label permutations, within epitope):")
     above_null: dict[str, bool] = {}
     for lbl, g in ((la, ga), (lb, gb)):
         mu, lo, hi = null_band(g, spec, a.n_perm, a.seed)
         m = macro_auroc(g, **spec).value
         above_null[lbl] = m > hi
-        verdict = "SANSTAN AYIRT EDILEBILIR" if m > hi else "NULL BANDININ ICINDE — sinyal yok"
-        print(f"  {lbl:20s} null ort={mu:.4f}  %95 band=[{lo:.4f}, {hi:.4f}]  "
-              f"gozlenen={m:.4f}  -> {verdict}")
-    # Olcum gucu uyarisi: band genis ise "sinyal yok" = "bu setin cozunurlugunde
-    # gorulemiyor", "kesin sifir" DEGIL.
+        verdict = "DISTINGUISHABLE FROM CHANCE" if m > hi else "INSIDE THE NULL BAND -- no signal"
+        print(f"  {lbl:20s} null mean={mu:.4f}  95% band=[{lo:.4f}, {hi:.4f}]  "
+              f"observed={m:.4f}  -> {verdict}")
+    # Power warning: when the band is wide, "no signal" means "not visible at
+    # this set's resolution", NOT "exactly zero".
     _, _lo, _hi = null_band(ga, spec, max(100, a.n_perm // 5), a.seed + 1)
     band_w = _hi - _lo
     if band_w > 0.06:
-        print(f"\n  OLCUM GUCU UYARISI: null bandi {band_w:.3f} genisliginde. Bu set")
-        print(f"  {band_w/2:.3f}'ten kucuk gercek bir etkiyi GOREMEZ. 'Sinyal yok' burada")
-        print("  'bu setin cozunurluguyle sanstan ayirt edilemiyor' demektir, 'kesin")
-        print("  sifir' demek DEGILDIR. Band genisliginin baslica sebebi epitop basina")
-        print("  az pozitif olmasidir — epitop basina >=5 pozitif hedefleyin.")
+        print(f"\n  POWER WARNING: the null band is {band_w:.3f} wide. This set CANNOT")
+        print(f"  see a true effect smaller than {band_w/2:.3f}. Here 'no signal' means")
+        print("  'not distinguishable from chance at this set's resolution', NOT")
+        print("  'exactly zero'. The band is mainly this wide because there are too few")
+        print("  positives per epitope -- aim for >=5 positives per epitope.")
 
     pe_a = per_epitope(ga, spec["min_pos"], spec["min_neg"])
     pe_b = per_epitope(gb, spec["min_pos"], spec["min_neg"])
     r = paired(pe_a, pe_b, a.n_boot, a.n_perm, a.seed)
-    print(f"\nESLESTIRILMIS FARK ({la} − {lb}), epitop basina:")
+    print(f"\nPAIRED DIFFERENCE ({la} - {lb}), per epitope:")
     if r["n"] < 4:
-        print(f"  yeterli ortak epitop yok (n={r['n']})")
+        print(f"  not enough shared epitopes (n={r['n']})")
     else:
-        sig = "SIFIRDAN AYIRT EDILEMIYOR" if r["ci_lo"] <= 0 <= r["ci_hi"] else "ANLAMLI"
-        print(f"  n={r['n']} epitop   ortalama fark = {r['mean']:+.4f}")
-        print(f"  bootstrap %95 GA = [{r['ci_lo']:+.4f}, {r['ci_hi']:+.4f}]   -> {sig}")
-        print(f"  permutasyon p = {r['p']:.3f}   ({la} {r['kazandi']} epitopta "
-              f"onde, {r['kaybetti']} epitopta geride)")
-        print(f"  en buyuk 5 fark:")
-        for d, e in r["en_buyuk"]:
+        sig = "NOT DISTINGUISHABLE FROM ZERO" if r["ci_lo"] <= 0 <= r["ci_hi"] else "SIGNIFICANT"
+        print(f"  n={r['n']} epitopes   mean difference = {r['mean']:+.4f}")
+        print(f"  bootstrap 95% CI = [{r['ci_lo']:+.4f}, {r['ci_hi']:+.4f}]   -> {sig}")
+        print(f"  permutation p = {r['p']:.3f}   ({la} ahead on {r['won']} epitopes, "
+              f"behind on {r['lost']})")
+        print(f"  5 largest differences:")
+        for d, e in r["largest"]:
             print(f"     {e:16s} {d:+.4f}")
-        print(f"  en kucuk 5 fark:")
-        for d, e in r["en_kucuk"]:
+        print(f"  5 smallest differences:")
+        for d, e in r["smallest"]:
             print(f"     {e:16s} {d:+.4f}")
 
     if a.baseline_csv:
-        print(f"\nMODELSIZ TEMEL CIZGILER ({a.baseline_csv}):")
+        print(f"\nMODEL-FREE BASELINES ({a.baseline_csv}):")
         bl = baselines(a.baseline_csv, spec)
         for name, v in sorted(bl.items(), key=lambda kv: -(kv[1] or 0)):
             print(f"  {name:38s} {v:.4f}")
-        bar = next((v for k, v in bl.items() if k.startswith("dizi-benzerligi")), None)
+        bar = next((v for k, v in bl.items() if k.startswith("sequence similarity")), None)
         if bar is not None:
-            print(f"\n  MODELIN GECMESI GEREKEN BAR = {bar:.4f} (dizi-benzerligi)")
+            print(f"\n  BAR THE MODEL HAS TO CLEAR = {bar:.4f} (sequence similarity)")
             for lbl, m in ((la, ma.value), (lb, mb.value)):
-                # Null bandinin ICINDE kalan bir sayinin baska bir sayiyi
-                # "gecmesi" HICBIR SEY ifade etmez. Bu satir bir kez yanlis
-                # basildi (v4 0.5457 vs bar 0.5417 -> "GECTI" dedi, oysa 0.5457
-                # null bandinin [.., 0.5478] icindeydi). Artik once sansla
-                # kiyaslanir, ancak oradan gecerse bar'la kiyaslanir.
+                # A number that sits INSIDE the null band "clearing" another
+                # number means NOTHING. This line was printed wrongly once
+                # (v4 0.5457 vs bar 0.5417 -> it said "CLEARED", even though
+                # 0.5457 was inside the null band [.., 0.5478]). It is now
+                # compared against chance first, and against the bar only if it
+                # gets past that.
                 if not above_null.get(lbl, False):
-                    print(f"    {lbl:20s} {m:.4f}  -> KARSILASTIRILAMAZ "
-                          "(sayi null bandinin icinde; sansla ayirt edilemeyen bir "
-                          "deger bar'i 'gecemez')")
+                    print(f"    {lbl:20s} {m:.4f}  -> NOT COMPARABLE "
+                          "(the number is inside the null band; a value that cannot be "
+                          "told apart from chance cannot 'clear' the bar)")
                 else:
                     print(f"    {lbl:20s} {m:.4f}  -> "
-                          f"{'GECTI' if m > bar else 'GECEMEDI'}")
+                          f"{'CLEARED' if m > bar else 'NOT CLEARED'}")
     print("=" * 74)
     return 0
 

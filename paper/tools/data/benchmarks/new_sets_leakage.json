@@ -13,46 +13,46 @@
     "missing": [],
     "n_rows": 2120,
     "channels": {
-      "v_gene anotasyonu var": {
+      "v_gene annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 2120
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 2120
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "j_gene anotasyonu var": {
+      "j_gene annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 2120
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 2120
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "hla anotasyonu var": {
+      "hla annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 2120
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 2120
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "epitop pozitif-oranı": {
+      "epitope positive rate": {
         "empirical": 0.8032,
         "closed_form": 0.8032,
         "n_groups": 82,
@@ -61,13 +61,13 @@
         "null_band": 0.0403,
         "above_null": true
       },
-      "TCR tekrar sayısı": {
+      "TCR repeat count": {
         "empirical": 0.5,
         "closed_form": null,
         "null_band": 0.0182,
         "above_null": false
       },
-      "len(CDR3b) [kontrol]": {
+      "len(CDR3b) [control]": {
         "empirical": 0.5,
         "closed_form": null,
         "null_band": 0.0367,
@@ -76,7 +76,7 @@
     },
     "n_pos": 1060,
     "n_neg": 1060,
-    "kind": "iki-sinifli"
+    "kind": "two-class"
   },
   {
     "path": "/home/claude/kampanya/norm/titan_strictsplit_fold0_test.csv",
@@ -92,46 +92,46 @@
     "missing": [],
     "n_rows": 2116,
     "channels": {
-      "v_gene anotasyonu var": {
+      "v_gene annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 2116
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 2116
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "j_gene anotasyonu var": {
+      "j_gene annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 2116
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 2116
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "hla anotasyonu var": {
+      "hla annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 2116
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 2116
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "epitop pozitif-oranı": {
+      "epitope positive rate": {
         "empirical": 0.8136,
         "closed_form": 0.8136,
         "n_groups": 8,
@@ -140,13 +140,13 @@
         "null_band": 0.0334,
         "above_null": true
       },
-      "TCR tekrar sayısı": {
+      "TCR repeat count": {
         "empirical": 0.5,
         "closed_form": null,
         "null_band": 0.0,
         "above_null": false
       },
-      "len(CDR3b) [kontrol]": {
+      "len(CDR3b) [control]": {
         "empirical": 0.5,
         "closed_form": null,
         "null_band": 0.0409,
@@ -155,7 +155,7 @@
     },
     "n_pos": 1058,
     "n_neg": 1058,
-    "kind": "iki-sinifli"
+    "kind": "two-class"
   },
   {
     "path": "/home/claude/kampanya/norm/titan_full_data.csv",
@@ -171,46 +171,46 @@
     "missing": [],
     "n_rows": 21198,
     "channels": {
-      "v_gene anotasyonu var": {
+      "v_gene annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 21198
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 21198
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "j_gene anotasyonu var": {
+      "j_gene annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 21198
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 21198
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "hla anotasyonu var": {
+      "hla annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 21198
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 21198
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "epitop pozitif-oranı": {
+      "epitope positive rate": {
         "empirical": 0.7612,
         "closed_form": 0.7612,
         "n_groups": 87,
@@ -219,13 +219,13 @@
         "null_band": 0.0104,
         "above_null": true
       },
-      "TCR tekrar sayısı": {
+      "TCR repeat count": {
         "empirical": 0.5,
         "closed_form": null,
         "null_band": 0.0059,
         "above_null": false
       },
-      "len(CDR3b) [kontrol]": {
+      "len(CDR3b) [control]": {
         "empirical": 0.5,
         "closed_form": null,
         "null_band": 0.0116,
@@ -234,7 +234,7 @@
     },
     "n_pos": 10599,
     "n_neg": 10599,
-    "kind": "iki-sinifli"
+    "kind": "two-class"
   },
   {
     "path": "/home/claude/kampanya/norm/panpep_majority_train.csv",
@@ -250,46 +250,46 @@
     "missing": [],
     "n_rows": 23232,
     "channels": {
-      "v_gene anotasyonu var": {
+      "v_gene annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 23232
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 23232
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "j_gene anotasyonu var": {
+      "j_gene annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 23232
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 23232
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "hla anotasyonu var": {
+      "hla annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 23232
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 23232
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "epitop pozitif-oranı": {
+      "epitope positive rate": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "n_groups": 25,
@@ -298,13 +298,13 @@
         "null_band": 0.0,
         "above_null": false
       },
-      "TCR tekrar sayısı": {
+      "TCR repeat count": {
         "empirical": 0.5553,
         "closed_form": null,
         "null_band": 0.0049,
         "above_null": true
       },
-      "len(CDR3b) [kontrol]": {
+      "len(CDR3b) [control]": {
         "empirical": 0.3571,
         "closed_form": null,
         "null_band": 0.0128,
@@ -313,7 +313,7 @@
     },
     "n_pos": 11616,
     "n_neg": 11616,
-    "kind": "iki-sinifli"
+    "kind": "two-class"
   },
   {
     "path": "/home/claude/kampanya/norm/panpep_majority_test.csv",
@@ -329,46 +329,46 @@
     "missing": [],
     "n_rows": 5230,
     "channels": {
-      "v_gene anotasyonu var": {
+      "v_gene annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 5230
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 5230
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "j_gene anotasyonu var": {
+      "j_gene annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 5230
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 5230
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "hla anotasyonu var": {
+      "hla annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 5230
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 5230
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "epitop pozitif-oranı": {
+      "epitope positive rate": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "n_groups": 25,
@@ -377,13 +377,13 @@
         "null_band": 0.0,
         "above_null": false
       },
-      "TCR tekrar sayısı": {
+      "TCR repeat count": {
         "empirical": 0.5472,
         "closed_form": null,
         "null_band": 0.0074,
         "above_null": true
       },
-      "len(CDR3b) [kontrol]": {
+      "len(CDR3b) [control]": {
         "empirical": 0.3452,
         "closed_form": null,
         "null_band": 0.0261,
@@ -392,6 +392,6 @@
     },
     "n_pos": 2615,
     "n_neg": 2615,
-    "kind": "iki-sinifli"
+    "kind": "two-class"
   }
 ]

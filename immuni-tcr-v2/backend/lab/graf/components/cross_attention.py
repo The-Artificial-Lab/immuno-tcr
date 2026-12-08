@@ -1,28 +1,29 @@
 """
-CROSS_ATTENTION.PY — Bidirektif Cross-Attention Bileşeni
+CROSS_ATTENTION.PY -- bidirectional cross-attention component
 ================================================================
-AMAÇ:
-CDR3b ve epitop dizilerini birbirleriyle karşılıklı zenginleştirir:
+PURPOSE:
+Lets the CDR3b and epitope sequences enrich each other:
 
-    cdr3b   ← epitope bilgisiyle zenginleşir
-    epitope ← cdr3b   bilgisiyle zenginleşir
+    cdr3b   <- enriched with information from epitope
+    epitope <- enriched with information from cdr3b
 
-Eski `components.py::_BidirectionalCrossAttn` ve `model_e.py::_BidirCrossAttn`
-yapısal olarak birebir aynıydı — bu bileşen ikisini birleştirir. N katmanlı
-yığın artık graph'ta N ayrı node (her biri öncekinin çıktısını girdi alır).
+The earlier `components.py::_BidirectionalCrossAttn` and
+`model_e.py::_BidirCrossAttn` were structurally identical, and this
+component merges the two. An N-layer stack is now N separate nodes in the
+graph, each taking the previous node's output as input.
 
-`AsymmetricBidirCrossAttn` (FAZ 2, 2026-07-06): `BidirCrossAttn`'in
-`tcr_weight`/`epi_weight` ile ağırlıklandırılmış varyantı — TCR->Epitop
-yönünü baskın kılar (biyolojik gerekçe: TCR epitopu aktif tanır, epitop
-TCR'ı tanımaz).
+`AsymmetricBidirCrossAttn` (phase 2, 2026-07-06) is the variant weighted by
+`tcr_weight`/`epi_weight`, which makes the TCR->epitope direction dominant.
+The biological argument: the TCR actively recognises the epitope, not the
+other way round.
 
-Maskeler **1=valid** formatında verilir (batch'teki gibi); bileşen içeride
-`pad = (mask == 0)` hesaplar.
+Masks are passed in **1=valid** form (as they come in the batch); the
+component computes `pad = (mask == 0)` internally.
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Models / Components
-- Kullanır: torch, torch.nn
-- Kullanılır by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
+- Layer: Core Models / Components
+- Uses: torch, torch.nn
+- Used by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
 ================================================================
 """
 import torch
@@ -30,7 +31,7 @@ import torch.nn as nn
 
 
 class BidirCrossAttn(nn.Module):
-    """Çift yönlü cross-attention: cdr3b <-> epitope."""
+    """Bidirectional cross-attention: cdr3b <-> epitope."""
 
     INPUT_SPEC = {
         "cdr3b": "(B,L,D)",
@@ -67,12 +68,13 @@ class BidirCrossAttn(nn.Module):
 
 
 class AsymmetricBidirCrossAttn(nn.Module):
-    """Asimetrik çift yönlü cross-attention: cdr3b <-> epitope.
+    """Asymmetric bidirectional cross-attention: cdr3b <-> epitope.
 
-    Biyolojik gerekçe: TCR epitopu "aktif tanır" (baskın yön), epitop TCR'ı
-    "tanımaz" (pasif yön). `BidirCrossAttn`'in aksine, iki attention
-    çıktısı residual'a eşit ağırlıkla değil, `tcr_weight`/`epi_weight` ile
-    ölçeklenerek eklenir.
+    Biological argument: the TCR "actively recognises" the epitope (the
+    dominant direction), while the epitope does not recognise the TCR (the
+    passive direction). Unlike `BidirCrossAttn`, the two attention outputs
+    are not added to the residual with equal weight but scaled by
+    `tcr_weight`/`epi_weight`.
     """
 
     INPUT_SPEC = {
@@ -109,11 +111,11 @@ class AsymmetricBidirCrossAttn(nn.Module):
         epitope_pad = (epitope_mask == 0) if epitope_mask is not None else None
         cdr3b_pad = (cdr3b_mask == 0) if cdr3b_mask is not None else None
 
-        # TCR -> Epitop (baskın yön)
+        # TCR -> epitope (dominant direction)
         cdr3b_attn, _ = self.cdr3b_to_epi(query=cdr3b, key=epitope, value=epitope, key_padding_mask=epitope_pad)
         cdr3b_ctx = self.norm_cdr3b(cdr3b + self.tcr_weight * cdr3b_attn)
 
-        # Epitop -> TCR (zayıf yön)
+        # epitope -> TCR (weak direction)
         epi_attn, _ = self.epi_to_cdr3b(query=epitope, key=cdr3b, value=cdr3b, key_padding_mask=cdr3b_pad)
         epitope_ctx = self.norm_epi(epitope + self.epi_weight * epi_attn)
 

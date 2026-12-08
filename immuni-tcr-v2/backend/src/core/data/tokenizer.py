@@ -1,21 +1,21 @@
 """
-TOKENIZER.PY — Evrensel Tokenizasyon ve Özellik Çıkarma Modülü
+TOKENIZER.PY -- universal tokenisation and feature-extraction module
 ================================================================
-AMAÇ:
-Temizlenmiş ve bölünmüş DataFrame'leri, Model D'nin beklediği 
-tensor formatına (.pt) dönüştürür ve diske kaydeder.
+PURPOSE:
+Converts cleaned, split DataFrames into the tensor format (.pt) that Model
+D expects and writes them to disk.
 
-TEMEL SORUMLULUKLAR:
-- ESM-2 tokenizer ile CDR3b ve Epitop dizilerini token ID'lerine çevirir.
-- Atchley fizikokimyasal matrisini vektörize eder.
-- HLA allellerini 714D flat encoding'e çevirir.
-- BATCAVE gibi kaynaklar için 'off_target_labels' oluşturur.
-- Sonuçları `tokens_{split}.pt` olarak kaydeder.
+RESPONSIBILITIES:
+- Turn CDR3b and epitope sequences into token ids with the ESM-2 tokenizer.
+- Vectorise the Atchley physicochemical matrix.
+- Encode HLA alleles into the 714D flat encoding.
+- Build 'off_target_labels' for sources such as BATCAVE.
+- Save the result as `tokens_{split}.pt`.
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Data Pipeline
-- Kullanır: torch, pandas, transformers, src.core.features.hla, src.core.features.atchley
-- Kullanılır by: lab.data_pipeline.builder
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
+- Layer: Core Data Pipeline
+- Uses: torch, pandas, transformers, src.core.features.hla, src.core.features.atchley
+- Used by: lab.data_pipeline.builder
 ================================================================
 """
 import pandas as pd
@@ -41,25 +41,25 @@ class DataTokenizer:
         self.max_cdr3_len = max_cdr3_len
         self.max_epi_len = max_epi_len
         self.compute_epitope_idx = compute_epitope_idx
-        # V1->V2 migrasyonu: Türkiye HLA popülasyon ağırlıklandırması (bkz. CHANGELOG.md).
-        # Varsayılan False — hiçbir mevcut config sessizce yeni davranış kazanmaz.
+        # V1->V2 migration: Turkey HLA population weighting (see CHANGELOG.md).
+        # Defaults to False, so no existing config silently gains new behaviour.
         self.compute_turkey_hla_weight = compute_turkey_hla_weight
         self.gbm_epitopes = set(gbm_epitopes or [])
         self.gbm_oversample_factor = gbm_oversample_factor
-        # Fırsat #2: V/J gen kategorik kodlaması. Varsayılan False — opt-in,
-        # mevcut config'ler sessizce yeni bir girdi kanalı kazanmaz.
+        # Opportunity #2: categorical V/J gene encoding. Defaults to False and
+        # is opt-in, so existing configs do not silently gain an input channel.
         self.compute_vj_gene = compute_vj_gene
-        # Fırsat #33: dizi-geneli fizikokimyasal özellikler. Varsayılan False — opt-in.
+        # Opportunity #33: whole-sequence physicochemical features. Opt-in, default False.
         self.compute_physico = compute_physico
-        # Fırsat #3: SCEPTR backbone-swap. Varsayılan False — opt-in.
+        # Opportunity #3: SCEPTR backbone swap. Opt-in, default False.
         self.compute_sceptr = compute_sceptr
         self.tokenizer = EsmTokenizer.from_pretrained(esm_model_name)
 
     def tokenize_and_save(self, df: pd.DataFrame, output_path: str, batch_size: int = 256):
-        logger.info(f"Tokenizasyon başlıyor: {len(df):,} kayıt -> {output_path}")
+        logger.info(f"Starting tokenisation: {len(df):,} records -> {output_path}")
         n = len(df)
         
-        # Boş tensor'ları önceden ayır (hız ve bellek verimliliği için)
+        # Pre-allocate the empty tensors (for speed and memory efficiency)
         cdr3b_ids = torch.zeros(n, self.max_cdr3_len, dtype=torch.long)
         cdr3b_mask = torch.zeros(n, self.max_cdr3_len, dtype=torch.long)
         epitope_ids = torch.zeros(n, self.max_epi_len, dtype=torch.long)
@@ -75,16 +75,16 @@ class DataTokenizer:
         labels = torch.tensor(df["label"].values, dtype=torch.float32)
         off_target = torch.zeros(n, dtype=torch.float32)
         
-        # Off-target label mantığı (Örn: BATCAVE negatifleri için 1.0)
+        # Off-target label logic (e.g. 1.0 for BATCAVE negatives)
         if "source" in df.columns:
             batcave_mask = (df["source"] == "BATCAVE").values
             off_target[batcave_mask & (df["label"] == 0).values] = 1.0
 
-        # Fizikokimyasal kodlama pahalı (peptides kütüphanesi, ~2ms/çağrı) --
-        # benzersiz dizi başına önbelleklenir. Epitop havuzu tipik olarak
-        # ~1000 benzersiz değerken satır sayısı 100K+ olabilir (negatif
-        # örneklemeden sonra) -- önbellek olmadan aynı dizi binlerce kez
-        # yeniden hesaplanır.
+        # Physicochemical encoding is expensive (the peptides library, about
+        # 2 ms per call), so it is cached per unique sequence. The epitope pool
+        # is typically around 1,000 unique values while the row count can be
+        # 100K+ after negative sampling, so without the cache the same
+        # sequence would be recomputed thousands of times.
         physico_cache: dict[str, torch.Tensor] = {}
 
         def _cached_physico(seq: str) -> torch.Tensor:
@@ -92,7 +92,7 @@ class DataTokenizer:
                 physico_cache[seq] = encode_physico_flat(seq)
             return physico_cache[seq]
 
-        # Batch işleme
+        # Batch processing
         unknown_hla_count = 0
         for start in range(0, n, batch_size):
             end = min(start + batch_size, n)
@@ -114,7 +114,7 @@ class DataTokenizer:
             epitope_ids[start:end] = e_enc["input_ids"]
             epitope_mask[start:end] = e_enc["attention_mask"]
 
-            # 1b. SCEPTR Tokenization (Fırsat #3) — batch-bazlı, ESM ile aynı desen
+            # 1b. SCEPTR tokenisation (opportunity #3) -- per batch, same pattern as ESM
             if self.compute_sceptr:
                 v_col = batch_df["v_gene"] if "v_gene" in batch_df.columns else [None] * len(batch_df)
                 j_col = batch_df["j_gene"] if "j_gene" in batch_df.columns else [None] * len(batch_df)
@@ -144,12 +144,12 @@ class DataTokenizer:
 
         if unknown_hla_count > 0:
             logger.warning(
-                f"  ⚠️ HLA=UNKNOWN: {unknown_hla_count:,}/{n:,} kayıt "
-                f"(%{100*unknown_hla_count/n:.1f}) — TR-popülasyon ağırlıklı "
-                f"soft-prior encoding kullanıldı (bkz. hla.py::_get_unknown_soft_embedding)"
+                f"  HLA=UNKNOWN: {unknown_hla_count:,}/{n:,} records "
+                f"({100*unknown_hla_count/n:.1f}%) -- the Turkey-population weighted "
+                f"soft-prior encoding was used (see hla.py::_get_unknown_soft_embedding)"
             )
 
-        # 4. Kaydet
+        # 4. Save
         tokens_dict = {
             "cdr3b_ids": cdr3b_ids, "cdr3b_mask": cdr3b_mask,
             "epitope_ids": epitope_ids, "epitope_mask": epitope_mask,
@@ -163,7 +163,7 @@ class DataTokenizer:
         if self.compute_sceptr:
             tokens_dict["sceptr_tokens"] = sceptr_tokens
 
-        # 4b. Epitop indeksi (EpitopeRankingLoss / EpitopeStratifiedSampler için)
+        # 4b. Epitope index (for EpitopeRankingLoss / EpitopeStratifiedSampler)
         if self.compute_epitope_idx:
             epitope_seqs = df["epitope"].astype(str).tolist()
             unique_epitopes = sorted(set(epitope_seqs))
@@ -172,25 +172,29 @@ class DataTokenizer:
                 [epi_to_idx[e] for e in epitope_seqs], dtype=torch.long
             )
 
-        # 4c. OOD bayrağı (FAZ 1.4 — builder.py'nin önceden hesapladığı "is_ood" kolonu
-        # varsa geçirilir; train CDR3b'sinde hiç görülmemiş val satırlarını işaretler)
+        # 4c. OOD flag (phase 1.4): if builder.py precomputed an "is_ood"
+        # column it is passed through; it marks validation rows whose CDR3b was
+        # never seen in training.
         if "is_ood" in df.columns:
             tokens_dict["is_ood"] = torch.tensor(df["is_ood"].values, dtype=torch.bool)
 
-        # 4d. Türkiye HLA örnek ağırlığı (V1->V2 migrasyonu — EpitopeStratifiedSampler'ın
-        # opsiyonel `weights` parametresi için). df["hla"] ve df["epitope"] hâlâ string
-        # olarak mevcutken hesaplanır — tensöre çevrildikten sonra allel geri çıkarılamaz.
+        # 4d. Turkey HLA sample weight (V1->V2 migration, for
+        # EpitopeStratifiedSampler's optional `weights` parameter). Computed
+        # while df["hla"] and df["epitope"] are still strings: once converted
+        # to tensors the allele cannot be recovered.
         if self.compute_turkey_hla_weight:
             is_gbm = df["epitope"].isin(self.gbm_epitopes).tolist()
             hla_vals = df["hla"].astype(str).tolist()
             weights = [
                 compute_sample_weight(h, g, self.gbm_oversample_factor) for h, g in zip(hla_vals, is_gbm)
             ]
-            # Fırsat #16 (LIT_08, MixTCRpred): VDJdb'nin 10x-Genomics-kaynaklı satırları
-            # (~%85 muhtemel kontaminasyon) için data/processed/vdjdb_clean_master.csv'ye
-            # eklenen opsiyonel contam_weight (0.3/1.0) çarpanı. Diğer kaynaklarda bu
-            # sütun yok (preserve_columns ile NaN doldurulur) -- fillna(1.0) davranışı
-            # değiştirmez, sadece VDJdb'nin 10x satırlarını hedefler.
+            # Opportunity #16 (LIT_08, MixTCRpred): the optional contam_weight
+            # multiplier (0.3/1.0) added to
+            # data/processed/vdjdb_clean_master.csv for VDJdb's
+            # 10x-Genomics-derived rows (about 85% likely contamination).
+            # Other sources have no such column (preserve_columns fills NaN),
+            # so fillna(1.0) changes nothing for them: this targets VDJdb's 10x
+            # rows only.
             if "contam_weight" in df.columns:
                 contam = df["contam_weight"].fillna(1.0).tolist()
                 weights = [w * c for w, c in zip(weights, contam)]

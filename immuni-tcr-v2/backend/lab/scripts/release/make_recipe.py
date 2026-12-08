@@ -1,25 +1,27 @@
 #!/usr/bin/env python3
-"""Bir degerlendirme setini, satir icermeyen bir TARIFE cevirir.
+"""Turns an evaluation set into a RECIPE that contains no rows.
 
-Nicin boyle
------------
-Setin kaynaklari satir-duzeyi yeniden dagitima izin vermiyor: VDJdb
-CC BY-NC-ND 4.0 (ND = turev dagitilamaz), MIRA/ImmuneCODE lisans beyan
-etmemis, McPAS-TCR lisans beyan etmemis. Ayrinti: depo kokundeki
-DATA_LICENSE.md. Karar (2026-12-05, H1-31): satir yerine TARIF yayinlanir.
+Why this way
+------------
+The sources of the set do not permit row-level redistribution: VDJdb is
+CC BY-NC-ND 4.0 (ND = no derivatives may be distributed), MIRA/ImmuneCODE
+declares no license, McPAS-TCR declares no license. Details: DATA_LICENSE.md
+at the repository root. Decision (2026-12-05, H1-31): publish a RECIPE
+instead of rows.
 
-Tarif ne icerir
----------------
-Her grup icin: row_id (anahtarin sha256'sinin ilk 16 hanesi), kaynak adi,
-etiket, pair_origin ve kac kopya oldugu. CDR3, epitop, HLA ve gen alanlari
-tarifte YOKTUR -- onlari kullanici kendi indirdigi kaynaktan getirir.
+What the recipe contains
+------------------------
+For each group: row_id (first 16 hex digits of the sha256 of the key), source
+name, label, pair_origin and how many copies there are. The CDR3, epitope,
+HLA and gene fields are NOT in the recipe -- the user brings those from the
+copy of each source they downloaded themselves.
 
-Anahtar = kaynak|cdr3b|epitop (hepsi strip + upper). Bu uc alan uzerinde
-7.826 satir 7.816 benzersiz anahtara dusuyor ve hicbir anahtarda etiket
-celismesi yok (olculdu), bu yuzden kopya sayisi tasiniyor.
+Key = source|cdr3b|epitope (all stripped + uppercased). Over these three
+fields 7,826 rows collapse into 7,816 unique keys, and no key carries a label
+conflict (measured), which is why the copy count is carried along.
 
-Kullanim:
-    python lab/scripts/release/make_recipe.py <set.csv> <tarif.csv>
+Usage:
+    python lab/scripts/release/make_recipe.py <set.csv> <recipe.csv>
 """
 import csv, hashlib, sys, collections
 
@@ -59,13 +61,13 @@ def main() -> int:
         for (rid, source, label, origin), n in sorted(groups.items()):
             w.writerow({"row_id": rid, "source": source, "label": label,
                         "pair_origin": origin, "n": n})
-    print(f"{src}: {len(rows)} satir -> {len(groups)} tarif grubu")
-    print(f"toplam kopya: {sum(groups.values())} (satir sayisina esit olmali)")
+    print(f"{src}: {len(rows)} rows -> {len(groups)} recipe groups")
+    print(f"total copies: {sum(groups.values())} (must equal the row count)")
     per = collections.Counter(k[1] for k in groups)
     for s, c in sorted(per.items()):
-        print(f"  {s:10s} {c} grup")
-    print(f"yazildi: {out}")
-    print("Tarifte CDR3/epitop/HLA/gen alani YOK -- kontrol: basliklar =", ",".join(FIELDS))
+        print(f"  {s:10s} {c} groups")
+    print(f"written: {out}")
+    print("No CDR3/epitope/HLA/gene field in the recipe -- check: headers =", ",".join(FIELDS))
     return 0
 
 

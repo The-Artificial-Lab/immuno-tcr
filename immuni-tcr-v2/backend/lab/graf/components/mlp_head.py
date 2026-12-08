@@ -1,23 +1,23 @@
 """
-MLP_HEAD.PY — Genel Skorlama Başlığı Bileşeni
+MLP_HEAD.PY -- generic scoring head component
 ================================================================
-AMAÇ:
-(B,D) etkileşim vektöründen tek bir skaler logit üretir. İlk hidden
-katmandan sonra Dropout vardır, sonrakilerde yoktur, son katman lineerdir
-(aktivasyonsuz):
+PURPOSE:
+Turns a (B,D) interaction vector into a single scalar logit. Dropout is
+applied after the first hidden layer only; the final layer is linear, with
+no activation:
 
-    x -> Linear -> GELU -> [Dropout (sadece ilk katman)] -> ... -> Linear(1)
+    x -> Linear -> GELU -> [Dropout (first layer only)] -> ... -> Linear(1)
 
-Bu örüntü eski `DualHead`'in (components.py) iki başlığını ve ModelE'nin
-`binding_head`'ini birebir kapsar:
+This pattern covers both heads of the earlier `DualHead` (components.py)
+and ModelE's `binding_head`:
 - ModelD binding: hidden_dims=[D//2]
 - ModelD safety:  hidden_dims=[D//2, D//4]
 - ModelE binding: hidden_dims=[D//2, D//4]
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Models / Components
-- Kullanır: torch, torch.nn
-- Kullanılır by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
+- Layer: Core Models / Components
+- Uses: torch, torch.nn
+- Used by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
 ================================================================
 """
 import torch
@@ -25,7 +25,7 @@ import torch.nn as nn
 
 
 class MLPHead(nn.Module):
-    """Çok katmanlı skorlama başlığı -> (B,) logit."""
+    """Multi-layer scoring head -> (B,) logit."""
 
     INPUT_SPEC = {"x": "(B,D)"}
     OUTPUT_SPEC = {"out": "(B,)"}

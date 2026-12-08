@@ -1,69 +1,71 @@
-# Yayınlanacak set niçin satır değil tarif olarak dağıtılıyor?
+# Why the released set is distributed as a recipe, not as rows
 
-**Karar: 2026-12-05, `H1-31`.** Kaynak lisansları satır-düzeyi yeniden
-dağıtıma izin vermiyor (`DATA_LICENSE.md`, depo kökü):
+**Decision: 2026-12-05, `H1-31`.** The source licences do not permit
+row-level redistribution (`DATA_LICENSE.md`, repository root):
 
-- **VDJdb — CC BY-NC-ND 4.0.** ND maddesi türev dağıtımını yasaklıyor;
-  filtrelenmiş/birleştirilmiş bir set türev eserdir.
-- **MIRA / ImmuneCODE — lisans beyan edilmemiş**, kayıt-kapılı.
-- **McPAS-TCR — lisans beyan edilmemiş**, yalnız atıf isteniyor.
+- **VDJdb -- CC BY-NC-ND 4.0.** The ND clause forbids distributing a
+  derivative, and a filtered, merged set is a derivative.
+- **MIRA / ImmuneCODE -- no licence declared**, registration-gated.
+- **McPAS-TCR -- no licence declared**, citation requested.
 
-Bu yüzden satırlar değil **tarif** yayınlanıyor.
+So what is published is a **recipe**, not the rows.
 
-## Tarif ne içeriyor, ne içermiyor
+## What the recipe contains, and what it does not
 
-| Var | Yok |
+| Present | Absent |
 |---|---|
-`row_id` — `sha256(kaynak\|cdr3b\|epitop)`'un ilk 16 hanesi | CDR3β dizisi |
-`source` — kaynak adı | epitop dizisi |
-`label` — bizim etiketimiz | HLA aleli |
-`pair_origin` — negatifin nasıl üretildiği (bizim inşamız) | V/J gen adları |
-`n` — o grubun kaç kopyası olduğu | |
+| `row_id` -- first 16 hex of `sha256(source\|cdr3b\|epitope)` | CDR3b sequence |
+| `source` -- source name | epitope sequence |
+| `label` -- our label | HLA allele |
+| `pair_origin` -- how the negative was constructed (ours) | V/J gene names |
+| `n` -- how many copies that group has | |
 
-Yani üçüncü taraf içeriği tarifte **yok**. `row_id` tek yönlü; onu satıra
-çevirmek için kaynağın kendisine sahip olmanız gerekiyor — ki şartlarını
-kabul edip indirdiğinizde zaten var.
+So no third-party content is in the recipe. `row_id` is one-way: turning it
+back into a row requires the source itself, which you already have once you
+have accepted its terms and downloaded it.
 
-## Nasıl geri kurulur
+## How to rebuild
 
 ```bash
 python lab/scripts/release/rebuild_from_recipe.py \
     --recipe data/release/annotation_balanced_v2_recipe.csv \
-    --source VDJdb=/indirdiginiz/vdjdb.tsv \
-    --source MIRA=/indirdiginiz/mira.csv \
-    --source mcpas=/indirdiginiz/mcpas.csv \
+    --source VDJdb=/your/download/vdjdb.tsv \
+    --source MIRA=/your/download/mira.csv \
+    --source mcpas=/your/download/mcpas.csv \
     --out annotation_balanced_v2.csv
 ```
 
-Kolon adları otomatik bulunur; bulunamazsa `--map` ile elle verilir.
+Column names are detected automatically; if detection fails, give them by
+hand with `--map`.
 
-## Beklenen sonuç ve doğrulama
+## Expected result and verification
 
-| Set | Satır | Tarif grubu | Kaynak dağılımı |
+| Set | Rows | Recipe groups | Source distribution |
 |---|---:|---:|---|
-`annotation_balanced_v2` | **7.826** | 7.816 | MIRA 3.236 · VDJdb 2.814 · McPAS 1.776 |
-`held_out_v1` | **15.715** | 15.707 | MIRA 8.838 · Weber 2.000 · PanPep 1.729 · McPAS 1.594 · VDJdb 1.477 · NeoTCR 57 · CEDAR 20 |
+| `annotation_balanced_v2` | **7,826** | 7,816 | MIRA 3,236 / VDJdb 2,814 / McPAS 1,776 |
+| `held_out_v1` | **15,715** | 15,707 | MIRA 8,838 / Weber 2,000 / PanPep 1,729 / McPAS 1,594 / VDJdb 1,477 / NeoTCR 57 / CEDAR 20 |
 
-Betik eşleşme oranını ekrana basıyor. **Tam yeniden-üretim 7.826/7.826
-demektir.** Daha azı kaynak sürümünüzün bizimkinden farklı olduğunu
-gösterir — bu bir kod hatası değil, raporlanacak bir olgudur; ölçümleri o
-oranla birlikte verin.
+The script prints the match rate. **Full reproduction means 7,826/7,826.**
+Anything less means your snapshot of a source differs from ours. That is not
+a code bug but a fact to be reported: give your measurements together with
+that rate.
 
-**Gidiş-dönüş testi (2026-12-05):** tarif, orijinal setin kendisi kaynak
-olarak verilerek geri kuruldu → 7.826/7.826 eşleşti ve sekiz kolon
-üzerinden **çoklu-küme eşitliği** doğrulandı (`cdr3b`, `epitope`, `hla`,
-`label`, `source`, `v_gene`, `j_gene`, `pair_origin`). Yani tarif
-kayıpsız.
+**Round-trip test (2026-12-05):** the recipe was rebuilt with the original
+set itself as the source, matched 7,826/7,826, and **multiset equality** was
+verified over eight columns (`cdr3b`, `epitope`, `hla`, `label`, `source`,
+`v_gene`, `j_gene`, `pair_origin`). The recipe is therefore lossless.
 
-## ⚠️ Bilinen sınır — bu set "temiz" değil
+## Known limit -- this set is not "clean"
 
-`annotation_balanced_v2`, **epitop pozitif-oranı kanalında 0.9343**
-sızdırıyor (null bandı 0.0193), diğer yedi kanalda tam 0.5000. Adı
-yanıltıcı: anotasyon dengelemesi çalıştı, epitop-başına oran hiç
-dengelenmedi. Eğitilmiş modelimiz bu sette 0.5457 alıyor, yani kendi
-kabul kriterimizi geçemiyor. Ayrıntı: `EVAL_FIELD_LEAKAGE_TABLE.md` §1.1.
-Bu sayı veri kartında da yazacak (`H1-10`/`H1-11`).
+`annotation_balanced_v2` leaks **0.9343 in the epitope positive-rate
+channel** (null band 0.0193), while sitting at exactly 0.5000 in the other
+seven channels. The name is misleading: the annotation balancing worked, but
+the per-epitope rate was never balanced at all. Our own trained model scores
+0.5457 on this set, which means it fails our own acceptance criterion.
+Detail: `EVAL_FIELD_LEAKAGE_TABLE.md` section 1.1. This number will also
+appear on the data card (`H1-10`/`H1-11`).
 
-## Atıf
+## Citation
 
-Her kaynağın istediği atıf ayrıca verilmelidir (`H1-32`, henüz tamamlanmadı).
+The citation each source asks for must be given separately (`H1-32`, not yet
+complete).

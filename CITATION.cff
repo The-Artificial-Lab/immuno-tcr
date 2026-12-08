@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code or the release recipes, please cite the manuscript below."
-# NOTE: the author list is not final — co-authors and CRediT roles are being settled before submission (see the manuscript).
+# NOTE: the author list is not final -- co-authors and CRediT roles are being settled before submission (see the manuscript).
 title: "ImmunO-TCR: audit, boundary conditions and release recipes for TCR-epitope binding benchmarks"
 abstract: >-
   Code, audit scripts and hashed release recipes behind the ImmunO-TCR

@@ -1,33 +1,37 @@
 #!/usr/bin/env python3
-"""Bir popülasyonun yüzde kaçı için TCR-epitop benchmark'larında
-DEĞERLENDİRİLEBİLİR veri yok?
+"""What share of a population has no EVALUABLE data in the TCR-epitope
+benchmarks?
 
-Kullanım:
-    python lab/scripts/hla_population_coverage.py [--json cikti.json]
+Usage:
+    python lab/scripts/hla_population_coverage.py [--json out.json]
 
-Yöntem
+Method
 ------
-1. Popülasyon alel frekansları `src/core/features/hla.py::TURKEY_HLA_FREQ`'ten
-   okunur (4 birincil kaynak, N≈10.700 — bkz. o dosyanın başlığı).
-2. Her benchmark için, epitop `>=1 pozitif VE >=1 negatif` taşıyorsa
-   "değerlendirilebilir" sayılır (tek sınıflı epitopta AUROC tanımsızdır).
-3. Bir alel, hiçbir benchmark'ta değerlendirilebilir epitop taşımıyorsa
-   o alel için performans ÖLÇÜLEMEZ.
-4. Nüfus karşılığı Hardy-Weinberg taşıyıcı frekansıyla:
-       P(en az bir kopya) = 1 - prod_i (1 - f_i)^2
+1. Population allele frequencies are read from
+   `src/core/features/hla.py::TURKEY_HLA_FREQ` (4 primary sources, N~10,700 --
+   see the header of that file).
+2. For each benchmark, an epitope counts as "evaluable" if it carries
+   `>=1 positive AND >=1 negative` (AUROC is undefined for a single-class
+   epitope).
+3. If an allele carries no evaluable epitope in any benchmark, performance for
+   that allele is UNMEASURABLE.
+4. The population share follows from the Hardy-Weinberg carrier frequency:
+       P(at least one copy) = 1 - prod_i (1 - f_i)^2
 
-ÖNEMLİ — iddianın sınırı
-------------------------
-Bu "nüfusun %X'i için model kötü çalışıyor" DEMEZ. "Nüfusun %X'i,
-performansın ölçülemediği en az bir alel taşıyor" der. Ölçülemezlik,
-ölçülmüş kötü performanstan FARKLI bir iddiadır ve daha zayıf değil,
-farklıdır: model kötü de olabilir iyi de — bilinmiyor.
+IMPORTANT -- the limit of the claim
+-----------------------------------
+This does NOT say "the model performs badly for X% of the population". It says
+"X% of the population carries at least one allele for which performance has
+never been measured". Unmeasurability is a DIFFERENT claim from measured poor
+performance -- not a weaker one, a different one: the model could be bad or
+good, nobody knows.
 
-Önceki iş: HLAequity (Conev ve ark., iScience 2023, 10.1016/j.isci.2023.108613
-+ 2024) bu yöntemi pan-allel PEPTID-HLA tahmin edicileri için kurdu. O iki
-makalede TCR/CDR3/VDJdb/McPAS **hiç geçmiyor** (grep=0). Yapısal fark:
-pan-allel tahmin ediciler HLA pseudo-dizisiyle az verili alele interpolasyon
-yapabilir; TCR-epitop modellerinin alel genelleme mekanizması YOKTUR.
+Prior work: HLAequity (Conev et al., iScience 2023, 10.1016/j.isci.2023.108613
++ 2024) established this method for pan-allele PEPTIDE-HLA predictors. Those
+two papers **never mention** TCR/CDR3/VDJdb/McPAS (grep=0). The structural
+difference: pan-allele predictors can interpolate to a data-poor allele through
+the HLA pseudo-sequence; TCR-epitope models have NO allele generalization
+mechanism at all.
 """
 from __future__ import annotations
 import argparse, collections, csv, json, os, re, sys
@@ -44,7 +48,7 @@ def load_population_freq(path: str = HLA_PY) -> dict[str, float]:
     src = open(path, encoding="utf-8").read()
     m = re.search(r"TURKEY_HLA_FREQ\s*[:=].*?\{(.*?)\n\}", src, re.S)
     if not m:
-        raise SystemExit(f"TURKEY_HLA_FREQ bulunamadi: {path}")
+        raise SystemExit(f"TURKEY_HLA_FREQ not found: {path}")
     return {k: float(v) for k, v in re.findall(r'"([^"]+)"\s*:\s*([0-9.]+)', m.group(1))
             if k != "UNKNOWN"}
 
@@ -53,22 +57,23 @@ IMGT_2FIELD = re.compile(r"^(?:HLA-)?([ABC])\*(\d+):(\d+)")
 
 
 def normalize_allele(value: str) -> str | None:
-    """IMGT alan-derinligini 2 alana indir: 'A*02:01:01:01' ve 'HLA-A*02:01'
-    AYNI aleldir. Normalize edilmezse ayni alel iki kez sayilir (bkz. X6)."""
+    """Collapse IMGT field depth to two fields: 'A*02:01:01:01' and
+    'HLA-A*02:01' are the SAME allele. Without normalization the same allele is
+    counted twice (see X6)."""
     m = IMGT_2FIELD.match((value or "").strip())
     return f"HLA-{m.group(1)}*{m.group(2)}:{m.group(3)}" if m else None
 
 
 def evaluable_alleles(path: str, strict: bool = True) -> collections.Counter:
-    """Alel -> o alelde degerlendirilebilir epitop sayisi.
+    """Allele -> number of evaluable epitopes for that allele.
 
-    strict=True  (VARSAYILAN, savunulabilir): alelin KENDI satirlari ayni
-                 epitopta >=1 pozitif VE >=1 negatif tasiyacak.
-    strict=False (eski/gevsek): epitop global olarak iki sinifliysa, o epitopu
-                 goren HER alel degerlendirilebilir sayilir. Bu, bir aleli
-                 BASKA bir alelin etiketleri sayesinde "olculebilir" gosterir;
-                 tek satirlik aleller (A*02:14, A*02:15: GILGFVFTL'de 1 pozitif)
-                 bu yolla listeye girmisti.
+    strict=True  (DEFAULT, defensible): the allele's OWN rows must carry >=1
+                 positive AND >=1 negative within the same epitope.
+    strict=False (legacy/loose): if an epitope is two-class globally, EVERY
+                 allele that sees it counts as evaluable. That makes an allele
+                 look "measurable" thanks to ANOTHER allele's labels;
+                 single-row alleles (A*02:14, A*02:15: one positive on
+                 GILGFVFTL) got onto the list this way.
     """
     if not os.path.exists(path):
         return collections.Counter()
@@ -108,7 +113,7 @@ def evaluable_alleles(path: str, strict: bool = True) -> collections.Counter:
 
 
 def hw_carrier(alleles, freq: dict[str, float]) -> float:
-    """Hardy-Weinberg: en az bir kopya tasima olasiligi."""
+    """Hardy-Weinberg: probability of carrying at least one copy."""
     prod = 1.0
     for a in alleles:
         prod *= (1 - freq.get(a, 0.0)) ** 2
@@ -119,22 +124,22 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json")
     ap.add_argument("--loose", action="store_true",
-                    help="eski gevsek yontem (X6 oncesi); karsilastirma icin")
+                    help="legacy loose method (pre-X6); kept for comparison")
     a = ap.parse_args()
 
     freq = load_population_freq()
     per_bench = {k: evaluable_alleles(v, strict=not a.loose) for k, v in BENCHMARKS.items()}
-    print("YONTEM:", "GEVSEK (X6 oncesi)" if a.loose else "KATI (alel-basina, IMGT 2-alan)")
+    print("METHOD:", "LOOSE (pre-X6)" if a.loose else "STRICT (per-allele, IMGT 2-field)")
     union: collections.Counter = collections.Counter()
     for c in per_bench.values():
         union.update(c)
 
-    hdr = f"{'alel':20s}{'frek':>8s}" + "".join(f"{k[:11]:>12s}" for k in BENCHMARKS)
+    hdr = f"{'allele':20s}{'freq':>8s}" + "".join(f"{k[:11]:>12s}" for k in BENCHMARKS)
     print(hdr)
     print("-" * len(hdr))
     for al, f in sorted(freq.items(), key=lambda x: -x[1]):
         line = f"{al:20s}{f:8.4f}" + "".join(f"{per_bench[k].get(al,0):12d}" for k in BENCHMARKS)
-        print(line + ("   <-- OLCULEMEZ" if union.get(al, 0) == 0 else ""))
+        print(line + ("   <-- UNMEASURABLE" if union.get(al, 0) == 0 else ""))
 
     have = [a for a in freq if union.get(a, 0) > 0]
     lack = [a for a in freq if union.get(a, 0) == 0]
@@ -148,12 +153,12 @@ def main() -> int:
         "hw_carrier_all": round(hw_carrier(list(freq), freq), 4),
         "per_benchmark": {k: dict(v) for k, v in per_bench.items()},
     }
-    print(f"\nOLCULEBILIR alel : {len(have)}/{len(freq)}  -> tasiyici nufus %{100*res['hw_carrier_evaluable']:.1f}")
-    print(f"OLCULEMEZ  alel  : {len(lack)}/{len(freq)}  -> tasiyici nufus %{100*res['hw_carrier_unevaluable']:.1f}")
-    print(f"Yalniz A*02:01   : %{100*res['hw_carrier_a0201_only']:.1f}")
-    print(f"Tum aleller      : %{100*res['hw_carrier_all']:.1f}")
+    print(f"\nMEASURABLE alleles   : {len(have)}/{len(freq)}  -> carrier population {100*res['hw_carrier_evaluable']:.1f}%")
+    print(f"UNMEASURABLE alleles : {len(lack)}/{len(freq)}  -> carrier population {100*res['hw_carrier_unevaluable']:.1f}%")
+    print(f"A*02:01 alone        : {100*res['hw_carrier_a0201_only']:.1f}%")
+    print(f"All alleles          : {100*res['hw_carrier_all']:.1f}%")
     loci = collections.Counter(a.split("*")[0] for a in lack)
-    print(f"\nOlculemez alellerin lokus dagilimi: {dict(loci)}")
+    print(f"\nLocus breakdown of the unmeasurable alleles: {dict(loci)}")
 
     if a.json:
         json.dump(res, open(a.json, "w", encoding="utf-8"), indent=2, ensure_ascii=False)

@@ -6,12 +6,12 @@ the date given, from the file given.
 
 | Source | Rows in `annotation_balanced_v2` | Share | Terms | Redistribution |
 |---|---:|---:|---|---|
-| **VDJdb** | 2,814 | 36.0% | **CC BY-NC-ND 4.0** — root `LICENSE` of `antigenomics/vdjdb-db`, read 2026-12-05. The release bundle's own `LICENSE.txt` says CC BY-**ND** 4.0; the source is internally inconsistent, so we take the stricter reading. | No — the ND clause forbids distributing a derivative, and a filtered/merged set is a derivative |
-| **MIRA** (Adaptive ImmuneCODE) | 3,236 | 41.3% | **No licence declared.** re3data record: access "restricted", restriction "registration", data-licence field "Copyrights" → Terms of Use. The paper says only that the data were made freely available. | No — with no declaration, copyright is reserved |
+| **VDJdb** | 2,814 | 36.0% | **CC BY-NC-ND 4.0** -- root `LICENSE` of `antigenomics/vdjdb-db`, read 2026-12-05. The release bundle's own `LICENSE.txt` says CC BY-**ND** 4.0; the source is internally inconsistent, so we take the stricter reading. | No -- the ND clause forbids distributing a derivative, and a filtered/merged set is a derivative |
+| **MIRA** (Adaptive ImmuneCODE) | 3,236 | 41.3% | **No licence declared.** re3data record: access "restricted", restriction "registration", data-licence field "Copyrights" -> Terms of Use. The paper says only that the data were made freely available. | No -- with no declaration, copyright is reserved |
 | **McPAS-TCR** | 1,776 | 22.7% | **No licence declared**; citation requested. Neither permission nor prohibition is stated. | Unclear |
 
-`held_out_v1` is a wider mix: MIRA 8,838 · Weber 2,000 · PanPep 1,729 ·
-McPAS 1,594 · VDJdb 1,477 · NeoTCR 57 · CEDAR 20.
+`held_out_v1` is a wider mix: MIRA 8,838  /  Weber 2,000  /  PanPep 1,729  / 
+McPAS 1,594  /  VDJdb 1,477  /  NeoTCR 57  /  CEDAR 20.
 
 So the problem is not one source: it covers the whole set. VDJdb's ND
 clause is the binding one, and there is no way around it other than asking
@@ -30,7 +30,7 @@ Two caveats we record rather than hide:
 
 - Hashed **recipes** (`immuni-tcr-v2/backend/data/release/`) that carry no
   third-party content: `row_id`, source name, our label, how a negative was
-  constructed, and group multiplicity. No CDR3β, epitope, HLA or gene field.
+  constructed, and group multiplicity. No CDR3b, epitope, HLA or gene field.
 - The scripts that build a recipe and rebuild a set from it.
 - This repository's **own** measurement outputs.
 

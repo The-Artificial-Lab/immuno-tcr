@@ -1,4 +1,4 @@
-# D3: kohort ayrilabilirligi. 5-kat CV, skor her zaman diger 4 kattan ogrenilir.
+# D3: cohort separability. 5-fold CV; the score is always learned from the other four folds.
 import csv,sys,random,collections,json
 def auroc(pairs):
     pos=[s for s,y in pairs if y==1]; neg=[s for s,y in pairs if y==0]
@@ -25,7 +25,7 @@ def nullband(ys,vals,n=200,seed=17):
         if a is not None: m=max(m,abs(a-.5))
     return m
 KEYS={'annot':lambda r:(r['annot'],),'v_gene':lambda r:(r['v'],),
-      'v_gene+j_gene':lambda r:(r['v'],r['j']),'len(CDR3b) [kontrol]':lambda r:(r['len3'],)}
+      'v_gene+j_gene':lambda r:(r['v'],r['j']),'len(CDR3b) [control]':lambda r:(r['len3'],)}
 path,labcol=sys.argv[1],sys.argv[2]
 rows=[]
 with open(path,newline='',encoding='utf-8-sig') as f:
@@ -34,12 +34,12 @@ with open(path,newline='',encoding='utf-8-sig') as f:
         if y not in ('0','1'): continue
         rows.append(dict(y=int(y),annot=r['annot'],v=r.get('v_gene','').strip(),
                          j=r.get('j_gene','').strip(),len3=r['len3']))
-print(f"{path.split('/')[-1]}  etiket={labcol}  n={len(rows)}  poz={sum(r['y'] for r in rows)/len(rows):.4f}")
+print(f"{path.split('/')[-1]}  label={labcol}  n={len(rows)}  pos={sum(r['y'] for r in rows)/len(rows):.4f}")
 res=[]
 for kn,kf in KEYS.items():
     sc=cv(rows,kf); ys=[r['y'] for r in rows]
     a=auroc(list(zip(sc,ys))); nb=nullband(ys,sc)
-    v='AYIRIYOR' if abs(a-.5)>nb else 'null icinde'
+    v='SEPARATES' if abs(a-.5)>nb else 'within null'
     print(f"  {kn:22s} AUROC(CV)={a:.4f}  null={nb:.4f}  {v}")
     res.append(dict(key=kn,auroc_cv=round(a,4),null=round(nb,4),separates=abs(a-.5)>nb))
 json.dump(res,open(sys.argv[3],'w'),indent=1)

@@ -1,21 +1,22 @@
 """
-MLP_BLOCK.PY — Genel Concat+Projeksiyon Bileşeni
+MLP_BLOCK.PY -- generic concat + projection component
 ================================================================
-AMAÇ:
-Bir veya daha fazla (B,*) tensörü `dim=-1`'de birleştirir (concat) ve
-Linear -> [activation] -> [LayerNorm] -> Dropout uygular:
+PURPOSE:
+Concatenates one or more (B,*) tensors along `dim=-1` and applies
+Linear -> [activation] -> [LayerNorm] -> Dropout:
 
     x = concat(parts, dim=-1)
     out = Dropout([LayerNorm](activation(Linear(x))))
 
-Eski HLA encoder (`Linear(714,D)->GELU->LayerNorm->Dropout`, tek input) ve
-fusion_proj (`Linear(D*2 veya D*3, D)->GELU->LayerNorm->Dropout`, 2-3 input
-concat) — ikisi de orijinalde birebir bu yapı, bu bileşen her ikisini kapsar.
+Both the earlier HLA encoder (`Linear(714,D)->GELU->LayerNorm->Dropout`,
+single input) and fusion_proj (`Linear(D*2 or D*3, D)->GELU->LayerNorm->
+Dropout`, 2-3 concatenated inputs) had exactly this shape, so this one
+component covers both.
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Models / Components
-- Kullanır: torch, torch.nn
-- Kullanılır by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
+- Layer: Core Models / Components
+- Uses: torch, torch.nn
+- Used by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
 ================================================================
 """
 import torch
@@ -37,7 +38,7 @@ class MLPBlock(nn.Module):
         elif activation == "relu":
             layers.append(nn.ReLU())
         elif activation not in (None, "none"):
-            raise ValueError(f"Bilinmeyen activation: '{activation}'")
+            raise ValueError(f"Unknown activation: '{activation}'")
         if norm:
             layers.append(nn.LayerNorm(out_dim))
         layers.append(nn.Dropout(dropout))

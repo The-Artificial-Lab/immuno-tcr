@@ -1,43 +1,48 @@
 """
-SCEPTR_FEATURES.PY — SCEPTR Tokenizasyon Yardımcıları (Fırsat #3, LIT_06)
+SCEPTR_FEATURES.PY -- SCEPTR tokenisation helpers (opportunity #3, LIT_06)
 ================================================================
-AMAÇ:
-CDR3b + V/J gen üçlüsünü, SCEPTR'in (`sceptr` paketi, `libtcrlm` bert'i)
-beklediği sabit-boyutlu `(L,4)` token tensörüne çevirir ve `MAX_SCEPTR_LEN`'e
-pad eder — `esm_backbone`'un `EsmTokenizer` ile yaptığının SCEPTR karşılığı.
+PURPOSE:
+Converts a (CDR3b, V gene, J gene) triple into the fixed-size `(L,4)` token
+tensor that SCEPTR expects (the `sceptr` package, running `libtcrlm`'s
+BERT) and pads it to `MAX_SCEPTR_LEN`. This is the SCEPTR counterpart of
+what `esm_backbone` does with `EsmTokenizer`.
 
-SCEPTR yalnızca TCR'ı kodluyor (epitopu değil) — bu yüzden bu modül sadece
-cdr3b/v_gene/j_gene alır, epitope kolonuna hiç dokunmaz. V/J gen eksikse
-(kaynakların ~%46'sında yok, bkz. DATA_SOURCES_LOG.md), SCEPTR'in kendi
-tokeniser'ı otomatik olarak CDR3-only moda düşer (ampirik doğrulandı) —
-burada ayrı bir fallback kodu YAZILMADI, üst kütüphaneye güvenildi.
+SCEPTR encodes the TCR only, not the epitope, so this module takes
+cdr3b/v_gene/j_gene and never touches the epitope column. When the V/J
+genes are missing (about 46% of rows across our sources, see
+DATA_SOURCES_LOG.md), SCEPTR's own tokeniser falls back to CDR3-only mode
+automatically, which we verified empirically. No separate fallback is
+written here; we rely on the upstream library.
 
-GEN NORMALİZASYONU: `tidytcells.tr.standardize(..., enforce_functional=True)`
-ile — zaten `scripts/evaluation/sceptr_knn_baseline.py`'de doğrulanmış aynı
-yaklaşım (bkz. o script'in GEN NORMALİZASYONU notu). Bilinçli olarak
-`src.core.features.gene.normalize_gene()`'İN AYNISI KULLANILMADI — o,
-projenin kendi one-hot vocab'ı için hafif bir birleştirme; burada gereken
-tidytcells'in kendi katı IMGT şemasına uygunluk. Gerçek verinin ~%1-2'sinde
-(nadir/pseudogene alel veya eski isimlendirme) standardizasyon başarısız
-oluyor -- bu BEKLENEN, None'a düşüp SCEPTR'in CDR3-only fallback'ine
-bırakılıyor, satır ATILMIYOR.
+GENE NORMALISATION: through `tidytcells.tr.standardize(...,
+enforce_functional=True)`, the same approach already validated in
+`scripts/evaluation/sceptr_knn_baseline.py` (see that script's note on gene
+normalisation). We deliberately do NOT reuse
+`src.core.features.gene.normalize_gene()`: that is a light unification for
+this project's own one-hot vocabulary, whereas what is needed here is
+conformance to tidytcells' own strict IMGT schema. On roughly 1-2% of real
+data (rare or pseudogene alleles, or legacy naming) standardisation fails.
+That is EXPECTED: the value falls through to None and SCEPTR's CDR3-only
+fallback takes over, and the row is NOT dropped.
 
-JUNCTION (CDR3B) NORMALİZASYONU: `tidytcells.junction.standardize(...,
-on_fail="keep", log_failures=False)` ile -- gen normalizasyonuyla AYNI
-disiplin, CDR3b için de uygulanıyor. `on_fail="keep"`: başarısız olursa
-orijinal dizi KORUNUR (gen'den farklı olarak CDR3b None'a düşürülemez,
-SCEPTR'in tek zorunlu girdisi). `log_failures=False`: `tidytcells`'in
-resmi, per-çağrı susturma parametresi -- `warnings.simplefilter` (denendi,
-İŞE YARAMADI çünkü mekanizma `logging`, `warnings` modülü değil) yerine.
+JUNCTION (CDR3B) NORMALISATION: through `tidytcells.junction.standardize(...,
+on_fail="keep", log_failures=False)`, applying the same discipline as gene
+normalisation to CDR3b as well. `on_fail="keep"` means the original
+sequence is PRESERVED on failure: unlike a gene, CDR3b cannot be dropped to
+None, since it is SCEPTR's only required input. `log_failures=False` is
+`tidytcells`' own per-call silencing parameter, used instead of
+`warnings.simplefilter` -- which we tried, and which does NOT work, because
+the mechanism is `logging`, not the `warnings` module.
 
-MAX_SCEPTR_LEN=40: gerçek VDJdb örnekleminde (n=3.000, V/J gen dahil) token
-uzunluğu p99=31, max=33 — CDR3_MAX_LEN=32'nin aynı "geniş pay" mantığıyla
-40'a yuvarlandı (bkz. Metodoloji sayfası, CDR3_MAX_LEN gerekçesi).
+MAX_SCEPTR_LEN=40: in a real VDJdb sample (n=3,000, V/J genes included) the
+token length was p99=31 and max=33. It was rounded up to 40 on the same
+"generous margin" logic as CDR3_MAX_LEN=32 (see the methodology page and
+its CDR3_MAX_LEN rationale).
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Features
-- Kullanır: sceptr, libtcrlm, tidytcells, torch
-- Kullanılır by: src.core.data.tokenizer (sceptr_tokens üretimi)
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
+- Layer: Core Features
+- Uses: sceptr, libtcrlm, tidytcells, torch
+- Used by: src.core.data.tokenizer (builds sceptr_tokens)
 ================================================================
 """
 import logging
@@ -49,16 +54,17 @@ from tqdm import tqdm
 
 logger = logging.getLogger(__name__)
 
-# libtcrlm.schema.generate_tcr_series(), her CDR3B junction'ı IMGT'ye göre
-# doğrularken tidytcells.junction._standardize üzerinden SATIR BAŞINA bir
-# INFO logu basıyor ("Unclear residue at position 118..., accepting either
-# F or W") -- 300K+ satırlık gerçek eğitim verisinde bu terminali dolduruyor.
-# `warnings.simplefilter` bunu SUSTURMUYOR çünkü mekanizma `logging`, `warnings`
-# modülü değil -- gerçek düzeltme burada, logger seviyesini yükseltmek.
+# While validating each CDR3B junction against IMGT,
+# libtcrlm.schema.generate_tcr_series() emits one INFO log PER ROW through
+# tidytcells.junction._standardize ("Unclear residue at position 118...,
+# accepting either F or W"), which floods the terminal on 300K+ rows of real
+# training data. `warnings.simplefilter` does NOT silence it, because the
+# mechanism is `logging`, not the `warnings` module. The real fix is here:
+# raise the logger's level.
 logging.getLogger("tidytcells").setLevel(logging.WARNING)
 
 MAX_SCEPTR_LEN = 40
-SCEPTR_TOKEN_DIM = 4  # (amino_acid_idx, position, cdr_length, compartment_idx) — libtcrlm.tokeniser çıktı şeması
+SCEPTR_TOKEN_DIM = 4  # (amino_acid_idx, position, cdr_length, compartment_idx) -- libtcrlm.tokeniser output schema
 
 _gene_cache: dict[str, str | None] = {}
 _junction_cache: dict[str, str] = {}
@@ -67,22 +73,24 @@ _tokeniser = None
 
 
 def _get_tokeniser():
-    """SCEPTR'in varsayılan (alpha+beta, tüm CDR) varyantının tokeniser'ını,
-    modül-seviyesinde bir kez yükleyip önbelleğe alır — `sceptr_knn_baseline.py`'nin
-    zaten doğruladığı AYNI varyant (`sceptr.variant.default()`), süreklilik için."""
+    """Load and cache the tokeniser of SCEPTR's default variant (alpha+beta,
+    all CDRs) once at module level. This is the SAME variant that
+    `sceptr_knn_baseline.py` already validated (`sceptr.variant.default()`),
+    kept for continuity."""
     global _sceptr_model, _tokeniser
     if _tokeniser is None:
         import sceptr.variant as sceptr_variant
 
         _sceptr_model = sceptr_variant.default()
         _tokeniser = _sceptr_model._tokeniser
-        logger.info("SCEPTR tokeniser yüklendi (variant=default).")
+        logger.info("SCEPTR tokeniser loaded (variant=default).")
     return _tokeniser
 
 
 def _std_gene(raw) -> str | None:
-    """tidytcells ile IMGT gen sembolüne normalize eder; başarısız/eksikse None döner
-    (SCEPTR bunu CDR3-only moda düşerek tolere eder)."""
+    """Normalise to an IMGT gene symbol with tidytcells; return None when the
+    value is missing or standardisation fails (SCEPTR tolerates this by
+    falling back to CDR3-only mode)."""
     from tidytcells import tr as tt_tr
 
     if raw is None or (isinstance(raw, float)):
@@ -100,10 +108,11 @@ def _std_gene(raw) -> str | None:
 
 
 def _std_junction(raw: str) -> str:
-    """tidytcells ile CDR3b dizisini IMGT junction kuralına göre normalize eder
-    (C ile başlar, F/W/C ile biter). `on_fail="keep"`: CDR3b, SCEPTR'in tek
-    zorunlu girdisi olduğu için gen'den farklı olarak None'a düşürülmüyor --
-    başarısız olursa orijinal dizi aynen korunuyor."""
+    """Normalise a CDR3b sequence to the IMGT junction convention with
+    tidytcells (starts with C, ends with F/W/C). With `on_fail="keep"`,
+    CDR3b is never dropped to None as a gene would be, because it is
+    SCEPTR's only required input: on failure the original sequence is kept
+    as is."""
     from tidytcells import junction as tt_junction
 
     if raw in _junction_cache:
@@ -114,11 +123,12 @@ def _std_junction(raw: str) -> str:
 
 
 def tokenise_sceptr_batch(cdr3b: list[str], v_gene: list, j_gene: list) -> torch.Tensor:
-    """`(cdr3b, v_gene, j_gene)` üçlülerini `(N, MAX_SCEPTR_LEN, 4)` LongTensor'a çevirir.
+    """Convert `(cdr3b, v_gene, j_gene)` triples into an `(N, MAX_SCEPTR_LEN, 4)` LongTensor.
 
-    Padding değeri 0 (`libtcrlm`'in `DefaultTokenIndex.NULL`'ı) — Bert'in kendi
-    `_get_padding_mask`'i bunu otomatik türetiyor, ayrı bir attention_mask
-    tensörü GEREKMİYOR (esm_backbone'dan farklı bir sözleşme, bilinçli).
+    The padding value is 0 (`libtcrlm`'s `DefaultTokenIndex.NULL`). BERT's
+    own `_get_padding_mask` derives the mask from it, so no separate
+    attention_mask tensor is NEEDED -- a deliberately different contract
+    from esm_backbone.
     """
     from libtcrlm import schema
 
@@ -134,16 +144,16 @@ def tokenise_sceptr_batch(cdr3b: list[str], v_gene: list, j_gene: list) -> torch
 
     tokens = [
         tokeniser.tokenise(tcr)
-        for tcr in tqdm(tcrs, desc="SCEPTR tokenizasyonu", unit="satır", disable=len(tcrs) < 1000)
+        for tcr in tqdm(tcrs, desc="SCEPTR tokenisation", unit="row", disable=len(tcrs) < 1000)
     ]
     padded = pad_sequence(tokens, batch_first=True, padding_value=0)
 
     n, length = padded.shape[0], padded.shape[1]
     if length > MAX_SCEPTR_LEN:
         logger.warning(
-            "SCEPTR token uzunluğu MAX_SCEPTR_LEN=%d'i aştı (gerçek=%d) — kırpılıyor. "
-            "Bu, ampirik olarak ölçülen p99=31/max=33'ün üzerinde bir kaynak karışımı "
-            "anlamına gelir; MAX_SCEPTR_LEN'in artırılması değerlendirilmeli.",
+            "SCEPTR token length exceeded MAX_SCEPTR_LEN=%d (actual=%d) -- truncating. "
+            "This means a source mix above the empirically measured p99=31/max=33; "
+            "raising MAX_SCEPTR_LEN should be considered.",
             MAX_SCEPTR_LEN, length,
         )
         padded = padded[:, :MAX_SCEPTR_LEN, :]

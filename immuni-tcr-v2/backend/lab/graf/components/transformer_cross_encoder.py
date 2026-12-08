@@ -1,22 +1,23 @@
 """
-TRANSFORMER_CROSS_ENCODER.PY — Tek-Token TransformerDecoder Cross-Encoder
+TRANSFORMER_CROSS_ENCODER.PY -- single-token TransformerDecoder cross-encoder
 ================================================================
-AMAÇ:
-Bir "query" vektörünü ("memory" vektörüne göre) `nn.TransformerDecoder`
-üzerinden zenginleştirir:
+PURPOSE:
+Enriches a "query" vector against a "memory" vector through
+`nn.TransformerDecoder`:
 
     q = query.unsqueeze(1)      # (B,1,D)
     m = memory.unsqueeze(1)     # (B,1,D)
     out = decoder(tgt=q, memory=m).squeeze(1)   # (B,D)
 
-Eski `model_c_v2/transformer.py::TCREpitopeTransformer`'ın birebir
-karşılığıdır (`query = tcr_emb + hla_emb`, `memory = epitope_emb` —
-toplama artık ayrı bir `additive_fusion` node'unda yapılır).
+This is the exact equivalent of the earlier
+`model_c_v2/transformer.py::TCREpitopeTransformer` (`query = tcr_emb +
+hla_emb`, `memory = epitope_emb`; the addition now happens in a separate
+`additive_fusion` node).
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Models / Components
-- Kullanır: torch, torch.nn
-- Kullanılır by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
+- Layer: Core Models / Components
+- Uses: torch, torch.nn
+- Used by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
 ================================================================
 """
 import torch
@@ -24,7 +25,7 @@ import torch.nn as nn
 
 
 class TransformerCrossEncoder(nn.Module):
-    """`(B,D)` query/memory çifti -> `nn.TransformerDecoder` -> `(B,D)`."""
+    """A `(B,D)` query/memory pair -> `nn.TransformerDecoder` -> `(B,D)`."""
 
     INPUT_SPEC = {"query": "(B,D)", "memory": "(B,D)"}
     OUTPUT_SPEC = {"out": "(B,D)"}

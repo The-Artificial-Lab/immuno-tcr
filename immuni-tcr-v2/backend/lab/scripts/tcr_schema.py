@@ -1,32 +1,34 @@
 #!/usr/bin/env python3
-"""Farklı kaynaklardan gelen TCR-epitop tablolarını tek şemaya eşler.
+"""Maps TCR-epitope tables from different sources onto one schema.
 
-Neden gerekli
--------------
-Her yayınlanmış veri seti kendi kolon adlarını kullanıyor:
+Why this is needed
+------------------
+Every published dataset uses its own column names:
 
-    bizde      NetTCR-2.0   Drost 2025    diğerleri
+    ours       NetTCR-2.0   Drost 2025    others
     cdr3b      CDR3b        CDR3_beta     cdr3, CDR3B, trb_cdr3...
     epitope    peptide      Epitope       antigen, antigen.epitope...
     label      binder       Label         y, binding...
-    v_gene     (yok)        V_beta        TRBV, v_call...
+    v_gene     (none)       V_beta        TRBV, v_call...
 
-Eşleyici olmadan çok-veri-setli sızıntı tablosu kurulamaz. `H1-08`.
+Without a mapper there is no multi-dataset leakage table. `H1-08`.
 
-Tasarım kuralı
---------------
-Eşleme **sessiz olmaz** — `map_columns()` neyin neye eşlendiğini döndürür ve
-çağıran bunu basar. Yanlış eşleme (örn. tek harfli `V` kolonunun V-geni
-sanılması) ancak görünürse yakalanır.
+Design rule
+-----------
+The mapping is **never silent**: `map_columns()` returns what was mapped to
+what, and the caller prints it. A wrong mapping -- for instance a
+single-letter `V` column taken for the V gene -- is only ever caught if it
+is visible.
 """
 from __future__ import annotations
 
-# Kanonik ad -> aday kolon adları, ÖNCELİK SIRASINDA.
-# Tek harfli/belirsiz adaylar en sona: yanlış eşleme riski yüksek.
+# Canonical name -> candidate column names, IN PRIORITY ORDER.
+# Single-letter or ambiguous candidates go last: they carry a high risk of
+# being mapped wrongly.
 CANDIDATES: dict[str, tuple[str, ...]] = {
     "cdr3b": ("cdr3b", "CDR3b", "CDR3B", "cdr3_b", "CDR3_beta", "cdr3_beta",
               "CDR3b_aa", "trb_cdr3", "TRB_CDR3", "cdr3.beta", "CDR3", "cdr3",
-              "B3"),   # NetTCR notasyonu: B1/B2/B3 = CDR1/2/3 beta — en son, belirsiz
+              "B3"),   # NetTCR notation: B1/B2/B3 = CDR1/2/3 beta -- last, ambiguous
     "epitope": ("epitope", "Epitope", "EPITOPE", "peptide", "Peptide",
                 "antigen.epitope", "antigen", "Antigen", "epi", "pep"),
     "label": ("label", "Label", "LABEL", "binder", "Binder", "binding",
@@ -41,8 +43,9 @@ CANDIDATES: dict[str, tuple[str, ...]] = {
                "database"),
 }
 
-# Eksiklik işaretleri — boş string DAHİL. Boş stringi "anotasyonlu" saymak
-# daha önce gerçek bir ölçüm hatasıydı (bkz. EVAL_GENE_CHANNEL_ARTIFACT.md).
+# Missingness tokens, INCLUDING the empty string. Counting an empty string
+# as "annotated" was a real measurement error once (see
+# EVAL_GENE_CHANNEL_ARTIFACT.md).
 MISSING_TOKENS = frozenset({
     "", "unknown", "na", "n/a", "nan", "none", "null", ".", "-", "?",
     "unresolved", "nonproductive", "not determined", "nd",
@@ -54,10 +57,11 @@ NEGATIVE_TOKENS = frozenset({"0", "0.0", "false", "no", "neg", "negative",
 
 
 def map_columns(fieldnames) -> tuple[dict[str, str], list[str]]:
-    """(kanonik_ad -> gerçek_kolon_adı, eşlenmeyen_kanonik_adlar).
+    """(canonical_name -> actual_column_name, unmapped_canonical_names).
 
-    Eşleme tam-ad karşılaştırmasıyla, önce birebir sonra küçük-harf.
-    Bulanık eşleme YOK: yanlış kolonu sessizce kapmaktansa eksik bırakmak yeğ.
+    Matching is by full name: exact first, then case-insensitive. There is
+    NO fuzzy matching -- leaving a field unmapped is better than silently
+    grabbing the wrong column.
     """
     present = list(fieldnames or [])
     lower = {c.lower(): c for c in present}
@@ -75,23 +79,23 @@ def map_columns(fieldnames) -> tuple[dict[str, str], list[str]]:
 
 
 def is_real(value) -> bool:
-    """Alan GERÇEKTEN dolu mu? Boş string ve belirsizlik işaretleri dolu DEĞİL."""
+    """Is the field REALLY populated? An empty string or a missingness token is NOT."""
     s = str(value or "").strip()
     return s != "" and s.lower() not in MISSING_TOKENS
 
 
 def annotation_class(value) -> str:
-    """Üç yollu ayrım — ikili `is_real` yetmez, hata buradan çıkmıştı."""
+    """A three-way split: a binary `is_real` is not enough, and that is where the error came from."""
     s = str(value or "").strip()
     if s == "":
-        return "BOS"
+        return "EMPTY"
     if s.lower() in MISSING_TOKENS:
-        return "BELIRSIZ"
-    return "GERCEK"
+        return "AMBIGUOUS"
+    return "REAL"
 
 
 def parse_label(value) -> int | None:
-    """1 / 0 / None (anlaşılmadı)."""
+    """1 / 0 / None (not understood)."""
     s = str(value or "").strip().lower()
     if s in POSITIVE_TOKENS:
         return 1
@@ -101,9 +105,10 @@ def parse_label(value) -> int | None:
 
 
 def naming_format(gene_value) -> str | None:
-    """Adlandırma biçimi izi: IMGT `TRBV` vs Adaptive `TCRBV`.
+    """The naming-format trace: IMGT `TRBV` vs Adaptive `TCRBV`.
 
-    Bu, kaynak kimliğinin gizli bir kopyasıdır — batch izi olarak sızar.
+    This is a hidden copy of the source identity, and it leaks as a batch
+    trace.
     """
     s = str(gene_value or "").strip().upper()
     if not is_real(s):
@@ -112,10 +117,10 @@ def naming_format(gene_value) -> str | None:
         return "ADAPTIVE"
     if s.startswith("TRB"):
         return "IMGT"
-    return "DIGER"
+    return "OTHER"
 
 
 def describe_mapping(path: str, mapping: dict[str, str], missing: list[str]) -> str:
     got = ", ".join(f"{k}<-{v}" for k, v in sorted(mapping.items()))
-    miss = ", ".join(sorted(missing)) or "yok"
-    return f"{path}\n    eslenen : {got}\n    eksik   : {miss}"
+    miss = ", ".join(sorted(missing)) or "none"
+    return f"{path}\n    mapped  : {got}\n    missing : {miss}"

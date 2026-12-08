@@ -1,37 +1,41 @@
-"""Basili makale figurleri icin stil ve tasarim sozlesmesi.
+"""Style and design contract for printed paper figures.
 
-Palet ve ilkeler cathrynlavery/diagram-design (MIT) skill'inden alinip
-BASILI dergi figurune uyarlandi. Oradan gelen dort sey:
+The palette and the principles are taken from the cathrynlavery/diagram-design
+(MIT) skill and adapted to a PRINTED journal figure. Four things come from
+there:
 
-  1. SEMANTIK ROL, hex degil. Figur kodu `ACCENT` der, "#bf4520" demez.
-  2. VURGU DISIPLINI: accent odaktir, bayrak degil -- figur basina 1-2 yer.
-     Otuz isarete accent vermek sinyali yok eder. (Ilk surumlerimizin hatasi
-     tam buydu: delikli kartta ~30 nokta kirmiziydi.)
-  3. SILME EN IYI HAMLE: her isaret ayri bir fikir tasimali. Tasimayan
-     cikarilir (ornek: hicbir sette olculemeyen `naming` sutunu silindi).
-  4. KONTRAST SOZLESMESI: metin 4.5:1, tasiyici isaret 3:1.
+  1. SEMANTIC ROLES, not hex. Figure code says `ACCENT`, never "#bf4520".
+  2. EMPHASIS DISCIPLINE: accent is a focus, not a flag -- one or two places
+     per figure. Handing accent to thirty marks destroys the signal. (That
+     was exactly the mistake in our first versions: about 30 dots were red
+     on the pierced card.)
+  3. DELETING IS THE BEST MOVE: every mark must carry its own idea. One that
+     carries none is removed (example: the `naming` column, unmeasurable in
+     every dataset, was dropped).
+  4. CONTRAST CONTRACT: 4.5:1 for text, 3:1 for load-bearing marks.
 
-Basiliya uyarlama: zemin beyaz (dergi beyaza basar), tipografi DejaVu
-(matplotlib'de gomulu), olculer punto. Geist/Instrument Serif burada yok.
+Adaptation to print: white ground (journals print on white), DejaVu type
+(embedded in matplotlib), sizes in points. Geist/Instrument Serif are not
+used here.
 """
 from __future__ import annotations
 import matplotlib as mpl
 
-COL1, COL2 = 3.5, 7.16          # IEEE tek / cift sutun, inch
+COL1, COL2 = 3.5, 7.16          # IEEE single / double column, inches
 
-# --- semantik roller (diagram-design light skin, basiliya uyarlanmis) ---
+# --- semantic roles (diagram-design light skin, adapted for print) ---
 PAPER      = "#ffffff"
 PAPER2     = "#f0f0f1"
-INK        = "#2d3142"          # jet-black, hafif mavi -- saf siyahtan iyi basar
+INK        = "#2d3142"          # jet-black, slightly blue -- prints better than pure black
 MUTED      = "#4f5d75"          # blue-slate
 SOFT       = "#5a6580"
 RULE       = "#d9dade"
 RULE_SOLID = "#bfc0c0"          # silver
-ACCENT     = "#bf4520"          # burnt-tangerine -- SADECE odak
+ACCENT     = "#bf4520"          # burnt-tangerine -- FOCUS ONLY
 ACCENT_TINT= "#f2ded7"
 LINK       = "#2e5aa8"
 
-# --- tipografi rampasi (punto) ---
+# --- typographic ramp (points) ---
 T_NODE, T_SUB, T_EYEBROW, T_AXIS = 8.0, 6.6, 6.2, 7.0
 
 
@@ -59,7 +63,7 @@ def panel(ax, letter, dx=-0.05, dy=1.03):
 
 
 def eyebrow(ax, x, y, text, **kw):
-    """Tracked uppercase mikro-etiket (eyebrow rolu)."""
+    """Tracked uppercase micro-label (the eyebrow role)."""
     ax.text(x, y, text.upper(), fontsize=T_EYEBROW, color=SOFT,
             fontfamily="DejaVu Sans", **kw)
 

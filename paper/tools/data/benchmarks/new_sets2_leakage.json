@@ -14,7 +14,7 @@
     ],
     "n_rows": 15254,
     "channels": {
-      "epitop pozitif-oranı": {
+      "epitope positive rate": {
         "empirical": 0.8935,
         "closed_form": 0.8935,
         "n_groups": 56,
@@ -23,13 +23,13 @@
         "null_band": 0.0162,
         "above_null": true
       },
-      "TCR tekrar sayısı": {
+      "TCR repeat count": {
         "empirical": 0.5,
         "closed_form": null,
         "null_band": 0.0072,
         "above_null": false
       },
-      "len(CDR3b) [kontrol]": {
+      "len(CDR3b) [control]": {
         "empirical": 0.5,
         "closed_form": null,
         "null_band": 0.0135,
@@ -38,7 +38,7 @@
     },
     "n_pos": 7627,
     "n_neg": 7627,
-    "kind": "iki-sinifli"
+    "kind": "two-class"
   },
   {
     "path": "/home/claude/kampanya/norm/attntap_mcpas_test.csv",
@@ -55,7 +55,7 @@
     ],
     "n_rows": 3840,
     "channels": {
-      "epitop pozitif-oranı": {
+      "epitope positive rate": {
         "empirical": 0.796,
         "closed_form": 0.796,
         "n_groups": 25,
@@ -64,13 +64,13 @@
         "null_band": 0.0291,
         "above_null": true
       },
-      "TCR tekrar sayısı": {
+      "TCR repeat count": {
         "empirical": 0.5,
         "closed_form": null,
         "null_band": 0.0158,
         "above_null": false
       },
-      "len(CDR3b) [kontrol]": {
+      "len(CDR3b) [control]": {
         "empirical": 0.5,
         "closed_form": null,
         "null_band": 0.0279,
@@ -79,7 +79,7 @@
     },
     "n_pos": 1920,
     "n_neg": 1920,
-    "kind": "iki-sinifli"
+    "kind": "two-class"
   },
   {
     "path": "/home/claude/kampanya/norm/dlptcr_trb_test.csv",
@@ -96,20 +96,20 @@
     ],
     "n_rows": 2822,
     "channels": {
-      "v_gene anotasyonu var": {
+      "v_gene annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 1.0,
         "n": 1.0,
-        "dagilim": {
-          "GERCEK": 2822,
-          "BELIRSIZ": 0,
-          "BOS": 0
+        "distribution": {
+          "REAL": 2822,
+          "AMBIGUOUS": 0,
+          "EMPTY": 0
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "epitop pozitif-oranı": {
+      "epitope positive rate": {
         "empirical": 0.6226,
         "closed_form": 0.6226,
         "n_groups": 221,
@@ -118,7 +118,7 @@
         "null_band": 0.0287,
         "above_null": true
       },
-      "adlandırma biçimi": {
+      "naming format": {
         "empirical": 0.5043,
         "closed_form": 0.5043,
         "n_groups": 2,
@@ -127,13 +127,13 @@
         "null_band": 0.0198,
         "above_null": false
       },
-      "TCR tekrar sayısı": {
+      "TCR repeat count": {
         "empirical": 0.5174,
         "closed_form": null,
         "null_band": 0.006,
         "above_null": true
       },
-      "len(CDR3b) [kontrol]": {
+      "len(CDR3b) [control]": {
         "empirical": 0.3754,
         "closed_form": null,
         "null_band": 0.0306,
@@ -142,7 +142,7 @@
     },
     "n_pos": 1411,
     "n_neg": 1411,
-    "kind": "iki-sinifli"
+    "kind": "two-class"
   },
   {
     "path": "/home/claude/kampanya/norm/dlptcr_tra_test.csv",
@@ -159,20 +159,20 @@
     ],
     "n_rows": 2410,
     "channels": {
-      "v_gene anotasyonu var": {
+      "v_gene annotated": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "p": 0.0,
         "n": 0.0,
-        "dagilim": {
-          "GERCEK": 0,
-          "BELIRSIZ": 0,
-          "BOS": 2410
+        "distribution": {
+          "REAL": 0,
+          "AMBIGUOUS": 0,
+          "EMPTY": 2410
         },
         "null_band": 0.0,
         "above_null": false
       },
-      "epitop pozitif-oranı": {
+      "epitope positive rate": {
         "empirical": 0.5,
         "closed_form": 0.5,
         "n_groups": 144,
@@ -181,13 +181,13 @@
         "null_band": 0.0,
         "above_null": false
       },
-      "TCR tekrar sayısı": {
+      "TCR repeat count": {
         "empirical": 0.5212,
         "closed_form": null,
         "null_band": 0.0079,
         "above_null": true
       },
-      "len(CDR3b) [kontrol]": {
+      "len(CDR3b) [control]": {
         "empirical": 0.4976,
         "closed_form": null,
         "null_band": 0.0325,
@@ -196,6 +196,6 @@
     },
     "n_pos": 1205,
     "n_neg": 1205,
-    "kind": "iki-sinifli"
+    "kind": "two-class"
   }
 ]

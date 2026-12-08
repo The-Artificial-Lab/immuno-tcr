@@ -1,19 +1,19 @@
 """
-DAG.PY — Görev Bağımlılık Grafiği Yöneticisi
+DAG.PY -- task dependency graph manager
 ================================================================
-AMAÇ:
-Pipeline görevlerinin (tasks) birbirine olan bağımlılıklarını tanımlar, 
-döngü (cycle) tespiti yapar ve yürütme sırasını (topological sort) belirler.
+PURPOSE:
+Declares how pipeline tasks depend on one another, detects cycles and
+determines the execution order (topological sort).
 
-TEMEL SORUMLULUKLAR:
-- DAGNode ve DAGGraph veri yapılarını yönetir.
-- Kahn algoritması ile deterministik topolojik sıralama yapar.
-- Eksik bağımlılıkları veya döngüleri çalıştırma öncesi doğrular.
+RESPONSIBILITIES:
+- Manage the DAGNode and DAGGraph data structures.
+- Produce a deterministic topological order with Kahn's algorithm.
+- Validate missing dependencies and cycles before anything runs.
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Orchestrator (Çekirdek)
-- Kullanır: collections.deque, dataclasses, hashlib
-- Kullanılır by: lab.orchestrator.pipeline, lab.orchestrator.executor
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
+- Layer: Orchestrator (core)
+- Uses: collections.deque, dataclasses, hashlib
+- Used by: lab.orchestrator.pipeline, lab.orchestrator.executor
 ================================================================
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ from typing import Any, Callable
 
 @dataclass
 class DAGNode:
-    """Tek bir yürütülebilir birim."""
+    """A single executable unit."""
     name: str
     task_fn: Callable[..., Any]
     deps: list[str] = field(default_factory=list)
@@ -40,14 +40,14 @@ class DAGNode:
         return isinstance(other, DAGNode) and self.name == other.name
 
 class DAGGraph:
-    """Pipeline görevlerinin yönlendirilmiş döngüsüz grafiği (DAG)."""
+    """Directed acyclic graph (DAG) of pipeline tasks."""
     
     def __init__(self) -> None:
         self._nodes: dict[str, DAGNode] = {}
 
     def add_node(self, node: DAGNode) -> None:
         if node.name in self._nodes:
-            raise ValueError(f"DAG zaten '{node.name}' adında bir düğüm içeriyor.")
+            raise ValueError(f"The DAG already contains a node named '{node.name}'.")
         self._nodes[node.name] = node
 
     def add_nodes(self, nodes: list[DAGNode]) -> None:
@@ -56,7 +56,7 @@ class DAGGraph:
 
     def get_node(self, name: str) -> DAGNode:
         if name not in self._nodes:
-            raise KeyError(f"Düğüm '{name}' DAG'de bulunamadı.")
+            raise KeyError(f"Node '{name}' was not found in the DAG.")
         return self._nodes[name]
 
     def all_nodes(self) -> list[DAGNode]:
@@ -66,18 +66,18 @@ class DAGGraph:
         return list(self._nodes.keys())
 
     def validate(self) -> None:
-        """Eksik bağımlılık veya döngü varsa ValueError fırlatır."""
+        """Raise ValueError if a dependency is missing or a cycle exists."""
         for node in self._nodes.values():
             for dep in node.deps:
                 if dep not in self._nodes:
-                    raise ValueError(f"Düğüm '{node.name}', mevcut olmayan '{dep}' düğümüne bağımlı.")
+                    raise ValueError(f"Node '{node.name}' depends on '{dep}', which does not exist.")
         
         cycles = detect_cycles(self)
         if cycles:
-            raise ValueError(f"DAG'de döngü tespit edildi: {' -> '.join(cycles)}")
+            raise ValueError(f"Cycle detected in the DAG: {' -> '.join(cycles)}")
 
     def topological_sort(self) -> list[DAGNode]:
-        """Kahn algoritması ile geçerli yürütme sırası (deterministik)."""
+        """A valid execution order via Kahn's algorithm (deterministic)."""
         return topological_sort(self)
 
     def to_dict(self) -> dict[str, Any]:
@@ -108,7 +108,7 @@ def topological_sort(graph: DAGGraph) -> list[DAGNode]:
                 queue.append(child)
 
     if len(result) != len(graph.node_names()):
-        raise RuntimeError("Topolojik sıralama başarısız — graf döngü içeriyor.")
+        raise RuntimeError("Topological sort failed -- the graph contains a cycle.")
     return result
 
 

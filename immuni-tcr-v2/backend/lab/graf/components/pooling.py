@@ -1,20 +1,21 @@
 """
-POOLING.PY — Sekans Pooling Bileşenleri
+POOLING.PY -- sequence pooling components
 ================================================================
-AMAÇ:
-(B,L,D) token-level hidden state'leri (B,D) tek bir vektöre indirger.
-İki strateji, ortak arayüz `forward(hidden, mask) -> Tensor[B,D]`:
+PURPOSE:
+Reduces (B,L,D) token-level hidden states to a single (B,D) vector. Two
+strategies behind one interface, `forward(hidden, mask) -> Tensor[B,D]`:
 
-- `AF2AttentionPool`: AlphaFold2 literatürüne dayalı pozisyonel prior'lı
-  öğrenilebilir attention pooling (eski `components.py::AF2ProxyAttentionPool`,
-  Model D'de CDR3b apex: 5-12, Epitop MHC: 2-8).
-- `MaskedMeanPool`: Parametresiz maskeli ortalama (eski
+- `AF2AttentionPool`: learnable attention pooling with a positional prior
+  taken from the AlphaFold2 literature (formerly
+  `components.py::AF2ProxyAttentionPool`; in Model D the CDR3b apex is
+  5-12 and the epitope MHC window 2-8).
+- `MaskedMeanPool`: parameter-free masked mean (formerly
   `model_e.py::_masked_mean`).
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Models / Components
-- Kullanır: torch, torch.nn, torch.nn.functional
-- Kullanılır by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
+- Layer: Core Models / Components
+- Uses: torch, torch.nn, torch.nn.functional
+- Used by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
 ================================================================
 """
 import torch
@@ -23,7 +24,7 @@ import torch.nn.functional as F
 
 
 class AF2AttentionPool(nn.Module):
-    """AlphaFold2 pozisyonel prior'lı öğrenilebilir attention pooling."""
+    """Learnable attention pooling with an AlphaFold2 positional prior."""
 
     INPUT_SPEC = {"hidden": "(B,L,D)", "mask": "(B,L)"}
     OUTPUT_SPEC = {"out": "(B,D)"}
@@ -55,7 +56,7 @@ class AF2AttentionPool(nn.Module):
 
 
 class MaskedMeanPool(nn.Module):
-    """Parametresiz maskeli ortalama pooling."""
+    """Parameter-free masked mean pooling."""
 
     INPUT_SPEC = {"hidden": "(B,L,D)", "mask": "(B,L)"}
     OUTPUT_SPEC = {"out": "(B,D)"}

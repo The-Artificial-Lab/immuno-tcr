@@ -1,6 +1,6 @@
-"""Her set icin epitop-basina pozitif orani dagilimi: sizintinin SINIR KOSULU budur."""
+"""Per-epitope positive-rate distribution for each set: this is the BOUNDARY CONDITION of leakage."""
 import csv, collections, statistics, sys
-print(f"{'set':42s} {'n':>7} {'epitop':>7} {'global':>7} {'oran min':>9} {'oran max':>9} {'IQR':>7} {'tek-sinifli':>11}")
+print(f"{'set':42s} {'n':>7} {'epitope':>7} {'global':>7} {'rate min':>9} {'rate max':>9} {'IQR':>7} {'single-class':>11}")
 for spec in sys.argv[1:]:
     path, ecol, lcol = spec.split("::")
     pos = collections.Counter(); tot = collections.Counter()
@@ -10,7 +10,7 @@ for spec in sys.argv[1:]:
             if y not in ("0", "1"): continue
             e = r.get(ecol, "")
             tot[e] += 1; pos[e] += (y == "1")
-    if not tot: print(f"{path.split('/')[-1]:42s}  OLCULEMEDI"); continue
+    if not tot: print(f"{path.split('/')[-1]:42s}  NOT MEASURABLE"); continue
     rates = [pos[e] / tot[e] for e in tot]
     single = sum(1 for r in rates if r in (0.0, 1.0))
     qs = statistics.quantiles(rates, n=4) if len(rates) > 3 else [min(rates), 0, max(rates)]

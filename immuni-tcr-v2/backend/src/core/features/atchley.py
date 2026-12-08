@@ -1,23 +1,23 @@
 """
-ATCHLEY.PY — Fizikokimyasal Özellik Vektörizasyonu
+ATCHLEY.PY -- Physicochemical Feature Vectorization
 ================================================================
-AMAÇ:
-Amino asit dizilerini 5 boyutlu Atchley faktörlerine
-(Polarity, Secondary struct, Volume, Codon, Charge) vektörize eder.
+PURPOSE:
+Vectorizes amino acid sequences into 5-dimensional Atchley factors
+(polarity, secondary structure, volume, codon diversity, charge).
 
-TEMEL SORUMLULUKLAR:
-- 20 standart amino asit için 5D Atchley matrisini tanımlar.
-- `encode_batch` ile padding'li batch tensorler oluşturur (ESM-2 [CLS]-hizalı).
+CORE RESPONSIBILITIES:
+- Defines the 5D Atchley matrix for the 20 standard amino acids.
+- Builds padded batch tensors via `encode_batch` (aligned with the ESM-2 [CLS] offset).
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Features
-- Kullanır: torch
-- Kullanılır by: src.core.data.tokenizer, lab.graf.components.atchley_fusion
+ARCHITECTURAL POSITION & DEPENDENCIES:
+- Layer: Core Features
+- Uses: torch
+- Used by: src.core.data.tokenizer, lab.graf.components.atchley_fusion
 ================================================================
 """
 import torch
 
-# 20 standart amino asit × 5 Atchley faktörü
+# 20 standard amino acids x 5 Atchley factors
 ATCHLEY_MATRIX = {
     "A": [-0.591, -1.302, -0.733,  1.570, -0.146],
     "C": [-1.343,  0.465, -0.862, -1.020, -0.255],
@@ -45,12 +45,12 @@ _UNKNOWN_VEC = [0.0] * 5
 
 def encode_batch(sequences: list[str], max_len: int) -> torch.Tensor:
     """
-    Dizi listesini [N, max_len, 5] batch tensörüne çevirir.
+    Converts a list of sequences into a [N, max_len, 5] batch tensor.
 
-    ESM tokenizer çıktısı [CLS] seq [EOS] [PAD...] formatındadır — bu yüzden
-    Atchley vektörleri de 1 pozisyon kaydırılır: pozisyon 0 = [CLS] (sıfır),
-    pozisyon 1..min(len(seq), max_len-1) = amino asit Atchley vektörleri,
-    kalan pozisyonlar (EOS/PAD) sıfır.
+    The ESM tokenizer output has the form [CLS] seq [EOS] [PAD...] -- so the
+    Atchley vectors are shifted by one position as well: position 0 = [CLS] (zeros),
+    positions 1..min(len(seq), max_len-1) = per-amino-acid Atchley vectors,
+    remaining positions (EOS/PAD) are zero.
     """
     out = torch.zeros(len(sequences), max_len, 5, dtype=torch.float32)
     for i, seq in enumerate(sequences):

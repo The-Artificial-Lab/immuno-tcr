@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Makalenin figurleri. FIGUR_STANDARDI.md'ye gore, sifirdan.
+"""Figures for the paper. Built from scratch, following FIGURE_STANDARD.md.
 
-Kullanim:
-    python paper/arac/make_figures_v3.py [--only 1] [--outdir ...]
-    python paper/arac/check_figures.py            # kabul testleri
+Usage:
+    python paper/tools/make_figures_v3.py [--only 1] [--outdir ...]
+    python paper/tools/check_figures.py           # acceptance tests
 
-Her figurun MESAJI docstring'inin ilk satiridir (R1: mesaj once, tasarim
-onu izler). Figurun icinde baslik yoktur (R12) -- baslik LaTeX caption'inda.
+The MESSAGE of each figure is the first line of its docstring (R1: message
+first, design follows). No figure carries a title inside it (R12) -- the
+title lives in the LaTeX caption.
 
-Veri `paper/arac/veri/*.json`: denetim betiklerinin --json ciktilari.
+Data comes from `paper/tools/data/*.json`: the --json output of the audit
+scripts.
+
+Figures are written to `<repo root>/figures` by default; use --outdir to
+send them somewhere else (for example an Overleaf figures folder, which is
+not part of this repository).
 """
 from __future__ import annotations
 import argparse, json, os, sys
@@ -22,8 +28,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figstyle as fs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DATA = os.path.join(ROOT, "paper", "arac", "veri")
-OUTDIR = os.path.join(ROOT, "paper", "immüno_tcr", "figures")
+DATA = os.path.join(ROOT, "paper", "tools", "data")
+OUTDIR = os.path.join(ROOT, "figures")
 fs.apply()
 
 ORDER = [("epitcr/train.csv", "epiTCR train"), ("epitcr/test01.csv", "epiTCR test01"),
@@ -36,11 +42,12 @@ ORDER = [("epitcr/train.csv", "epiTCR train"), ("epitcr/test01.csv", "epiTCR tes
          ("nettcr/train_beta_90.csv", "NetTCR-2.0 b90"),
          ("nettcr21/train.csv", "NetTCR-2.1 train"),
          ("immrep23_benchmark.csv", "ImmRep23"), ("panpep/Example_majority.csv", "PanPep")]
-# `naming` sutunu yok: 13 setin hicbirinde olculemiyor (R8, tasimayan isaret cikar)
-CH = [("v_gene anotasyonu var", "v gene"), ("j_gene anotasyonu var", "j gene"),
-      ("hla anotasyonu var", "HLA"), ("kaynak pozitif-oranı", "source"),
-      ("epitop pozitif-oranı", "epitope"), ("TCR tekrar sayısı", "TCR rep."),
-      ("len(CDR3b) [kontrol]", "len")]
+# No `naming` column: it is unmeasurable in all 13 datasets (R8, a mark that
+# carries nothing gets removed)
+CH = [("v_gene annotated", "v gene"), ("j_gene annotated", "j gene"),
+      ("hla annotated", "HLA"), ("source positive rate", "source"),
+      ("epitope positive rate", "epitope"), ("TCR repeat count", "TCR rep."),
+      ("len(CDR3b) [control]", "len")]
 
 
 def load(n):
@@ -65,7 +72,7 @@ def save(fig, outdir, stem):
 
 # ============================================================== 1
 def fig1(outdir):
-    """MESAJ: epiTCR'in sansin ustunde raporladiginin %0.75'i reseptorden gelir."""
+    """MESSAGE: only 0.75% of what epiTCR reports above chance comes from the receptor."""
     fig, ax = plt.subplots(figsize=(fs.COL1, 1.55))
     ax.axis("off"); ax.set_aspect("equal")
     ax.set_xlim(-1.15, 3.05); ax.set_ylim(-1.38, 1.12)
@@ -93,14 +100,14 @@ def fig1(outdir):
 
 # ============================================================== 2
 def fig2(outdir):
-    """MESAJ: Her set bir metadata kanalindan sizdiriyor, ama hepsi farkli kanaldan."""
+    """MESSAGE: every dataset leaks through a metadata channel, but each through a different one."""
     rows = sets()
     fig, ax = plt.subplots(figsize=(fs.COL2, 2.85))
     ax.axis("off")
     ax.set_xlim(-0.75, len(CH) - 0.25); ax.set_ylim(len(rows) + 1.15, -1.35)
     for j, (_k, short) in enumerate(CH):
         ax.text(j, -0.85, short, ha="center", va="bottom",
-                fontsize=fs.T_SUB, color=fs.MUTED)          # R6: yatay
+                fontsize=fs.T_SUB, color=fs.MUTED)          # R6: horizontal
     peak = []
     for i, (lab, rec) in enumerate(rows):
         ax.plot([-0.25, len(CH) - 0.55], [i, i], color=fs.RULE, lw=0.4, zorder=0)
@@ -120,7 +127,7 @@ def fig2(outdir):
             if d <= nb:
                 ax.plot(j, i, "o", ms=1.7, color=fs.RULE_SOLID, zorder=3)
                 continue
-            ms = 2.6 + 8.2 * np.sqrt(min(1.0, d / 0.5))      # R5: alan ~ deger
+            ms = 2.6 + 8.2 * np.sqrt(min(1.0, d / 0.5))      # R5: area ~ value
             ax.plot(j, i, "o", ms=ms, color=fs.MUTED, alpha=.9, mec="none", zorder=3)
             if c["empirical"] < 0.5:
                 ax.plot(j, i, "o", ms=ms * .40, color=fs.PAPER, mec="none", zorder=4)
@@ -129,7 +136,7 @@ def fig2(outdir):
         if bj is not None:
             peak.append((bj, i))
     ax.plot(*zip(*peak), "-", color=fs.ACCENT, lw=1.0, zorder=5,
-            solid_joinstyle="round")                          # R3: tek odak
+            solid_joinstyle="round")                          # R3: a single focus
     ax.plot(*zip(*peak), "o", ms=2.0, color=fs.ACCENT, mec="none", zorder=6)
     ax.annotate("the largest channel moves\nfrom dataset to dataset",
                 xy=(peak[6][0], peak[6][1] - 0.1), xytext=(1.05, 7.4),
@@ -137,7 +144,7 @@ def fig2(outdir):
                 linespacing=1.3,
                 arrowprops=dict(arrowstyle="-", lw=0.6, color=fs.ACCENT,
                                 shrinkA=2, shrinkB=3))
-    yb = len(rows) + 0.75                                     # lejant satirlarin ALTINDA
+    yb = len(rows) + 0.75                                     # legend sits BELOW the rows
     for k, (ms, col, txt) in enumerate([(7.4, fs.MUTED, "exceeds its noise floor"),
                                         (1.7, fs.RULE_SOLID, "inside it")]):
         ax.plot(0.02 + k * 2.75, yb, "o", ms=ms, color=col, alpha=.9, mec="none")
@@ -151,7 +158,7 @@ def fig2(outdir):
 
 # ============================================================== 3
 def fig3(outdir):
-    """MESAJ: Tek sinifli epitoplarin tamami silinse de etki kalkmiyor."""
+    """MESSAGE: dropping every single-class epitope does not remove the effect."""
     wo, wm = load("epitcr_withoutmhc_dispersion.json"), load("epitcr_withmhc_dispersion.json")
     fig, axes = plt.subplots(1, 2, figsize=(fs.COL2, 2.15), sharey=True,
                              gridspec_kw={"wspace": 0.05})
@@ -185,7 +192,7 @@ def fig3(outdir):
 
 # ============================================================== 4
 def fig4(outdir):
-    """MESAJ: Turkiye'de 100 kisiden 81'i icin performans olculemez; uc alel 56 yapar."""
+    """MESSAGE: performance is unmeasurable for 81 of every 100 people in Turkey; three alleles bring it to 56."""
     fig, ax = plt.subplots(figsize=(fs.COL2, 1.85))
     ax.axis("off"); ax.set_aspect("equal")
     ax.set_xlim(-0.8, 45.0); ax.set_ylim(12.6, -4.9)
@@ -215,7 +222,7 @@ def fig4(outdir):
 
 # ============================================================== 5
 def fig5(outdir):
-    """MESAJ: Tek sabit esik, 300 kat buyukluk araligina hizmet edemez."""
+    """MESSAGE: one fixed cut-off cannot serve a 300-fold range of dataset sizes."""
     rows = sorted(sets(), key=lambda r: r[1]["n_rows"])
     n = [r[1]["n_rows"] for r in rows]
     band = [max(c["null_band"] for c in r[1]["channels"].values()
@@ -248,7 +255,7 @@ def fig5(outdir):
 
 # ============================================================== 6
 def fig6(outdir):
-    """MESAJ: Bir kisayol kanalini kapatmak bir sonrakini acti."""
+    """MESSAGE: plugging one shortcut channel opened the next one."""
     fig, ax = plt.subplots(figsize=(fs.COL2, 1.45))
     ax.axis("off"); ax.set_xlim(0, 100); ax.set_ylim(-14, 27)
 

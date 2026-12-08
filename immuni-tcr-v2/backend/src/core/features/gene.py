@@ -1,27 +1,29 @@
 """
-GENE.PY — V/J Gen Kategorik Kodlama (Fırsat #2, LIT_04/LIT_06)
+GENE.PY -- categorical V/J gene encoding (opportunity #2, LIT_04/LIT_06)
 ================================================================
-AMAÇ:
-CDR3b'nin V ve J gen segmentlerini bir-hot düzleştirilmiş vektöre çevirir.
-`hla.py::encode_hla_flat` ile aynı desen -- mlp_block'a doğrudan beslenen
-sabit-boyutlu bir vektör, öğrenilebilir bir nn.Embedding değil.
+PURPOSE:
+Turns the V and J gene segments of a CDR3b into a flattened one-hot
+vector. Same pattern as `hla.py::encode_hla_flat`: a fixed-size vector fed
+straight into mlp_block, not a learnable nn.Embedding.
 
-Veri kaynakları arasında gen isimlendirmesi TUTARSIZ (örn. "TCRBV27-01" vs
-"TRBV19*01" vs "TRBJ2-7" vs "TCRBJ02-07" aynı geni farklı yazıyor).
-`normalize_gene()` bunu hafifçe birleştirir: TCRBV/TCRBJ->TRBV/TRBJ
-önek birleştirme, alel eki (*NN) atma, aile/alt-aile numaralarını
-2-haneli sıfır-doldurma. Tam bir IMGT ontoloji eşlemesi DEĞİL -- 7
-kaynağın birleşik verisinden 280->104 (V) ve 55->28 (J) benzersiz
-kategoriye indiriyor, kalan artık kabul edilebilir düzeyde.
+Gene naming is INCONSISTENT across data sources: "TCRBV27-01",
+"TRBV19*01", "TRBJ2-7" and "TCRBJ02-07" all spell the same gene
+differently. `normalize_gene()` applies a light unification: the
+TCRBV/TCRBJ -> TRBV/TRBJ prefix merge, dropping the allele suffix (*NN),
+and zero-padding family and subfamily numbers to two digits. This is NOT a
+full IMGT ontology mapping: on the merged data of seven sources it reduces
+280 -> 104 unique V categories and 55 -> 28 J categories, which leaves an
+acceptable residue.
 
-V_GENE_VOCAB/J_GENE_VOCAB, combo1'in 6 kaynağının (CEDAR hariç, o sütun
-içermiyor) birleşik train verisinden BİR KEZ hesaplanıp buraya sabitlendi
-(TURKEY_HLA_FREQ ile aynı desen) -- tokenizasyon sırasında yeniden
-hesaplanmıyor, train/val/test arasında tutarlılık garanti.
+V_GENE_VOCAB/J_GENE_VOCAB were computed ONCE from the merged training
+data of combo1's six sources (excluding CEDAR, which has no such column)
+and frozen here, the same pattern as TURKEY_HLA_FREQ. They are not
+recomputed during tokenisation, which guarantees consistency across
+train/val/test.
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
 Katman: Core Features
-Kullanılır by: src.core.data.tokenizer (vj_gene_encoded üretimi)
+Used by: src.core.data.tokenizer (builds vj_gene_encoded)
 ================================================================
 """
 import re
@@ -69,7 +71,7 @@ _GENE_PATTERN = re.compile(r"^(TRBV|TRBJ)(\d+)(-(\d+|X))?$")
 
 
 def normalize_gene(gene) -> str:
-    """Kaynaklar-arası gen isimlendirme tutarsızlığını hafifçe birleştirir."""
+    """Lightly reconciles cross-source gene naming inconsistencies."""
     if gene is None or str(gene) in ("UNKNOWN", "nan", "None", ""):
         return "UNKNOWN"
     g = str(gene).strip().upper()
@@ -87,8 +89,8 @@ def normalize_gene(gene) -> str:
 
 
 def encode_gene_flat(v_gene, j_gene) -> torch.Tensor:
-    """(v_gene, j_gene) çifti -> (GENE_ENCODED_DIM,) bir-hot düzleştirilmiş vektör.
-    Vocab dışı veya UNKNOWN değerler için ilgili bölüm sıfır kalır."""
+    """A (v_gene, j_gene) pair -> a flattened (GENE_ENCODED_DIM,) one-hot vector.
+    For out-of-vocabulary or UNKNOWN values the corresponding block stays zero."""
     encoded = torch.zeros(GENE_ENCODED_DIM, dtype=torch.float32)
     v_norm = normalize_gene(v_gene)
     j_norm = normalize_gene(j_gene)

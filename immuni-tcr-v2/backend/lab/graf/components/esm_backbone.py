@@ -1,19 +1,19 @@
 """
-ESM_BACKBONE.PY — Paylaşımlı ESM-2 Token-Level Encoder Bileşeni
+ESM_BACKBONE.PY -- shared ESM-2 token-level encoder component
 ================================================================
-AMAÇ:
-CDR3b ve epitop dizilerini ESM-2 ile token-level hidden state'lere çevirir.
-Graph'ta `weight_share` ile birden fazla node aynı örneği paylaşabilir
-(tek encoder, iki çağrı — orijinal ModelD/ModelE davranışı).
+PURPOSE:
+Encodes CDR3b and epitope sequences into token-level hidden states with
+ESM-2. In the graph, `weight_share` lets several nodes share one instance
+(one encoder, two calls -- the original ModelD/ModelE behaviour).
 
-TEMEL SORUMLULUKLAR:
-- ESM-2 modelini yükler ve ilk N katmanı dondurur.
+RESPONSIBILITIES:
+- Load the ESM-2 model and freeze its first N layers.
 - forward(input_ids, attention_mask) -> last_hidden_state (B,L,D).
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Models / Components
-- Kullanır: torch, transformers
-- Kullanılır by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
+- Layer: Core Models / Components
+- Uses: torch, transformers
+- Used by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
 ================================================================
 """
 import logging
@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 
 class ESMBackbone(nn.Module):
-    """Paylaşımlı ESM-2 → tam token-level hidden states."""
+    """Shared ESM-2 -> full token-level hidden states."""
 
     INPUT_SPEC = {"input_ids": "(B,L)", "attention_mask": "(B,L)"}
     OUTPUT_SPEC = {"out": "(B,L,D)"}
@@ -46,4 +46,4 @@ class ESMBackbone(nn.Module):
         for layer in self.esm.encoder.layer[:n]:
             for p in layer.parameters():
                 p.requires_grad = False
-        logger.info("ESM-2: ilk %d katman donduruldu.", n)
+        logger.info("ESM-2: first %d layers frozen.", n)

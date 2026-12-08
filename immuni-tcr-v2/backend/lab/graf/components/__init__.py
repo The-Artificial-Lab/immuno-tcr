@@ -1,21 +1,21 @@
 """
-COMPONENTS/__INIT__.PY — Bileşen Kayıt Defteri (Component Registry)
+COMPONENTS/__INIT__.PY - Component Registry
 ================================================================
-AMAÇ:
-`src/core/models/components/` paketindeki tüm SRP `nn.Module` bileşenlerini
-`COMPONENT_REGISTRY` üzerinden tek bir yerden erişilebilir kılar.
-`graph_compiler.compile_graph()`, config'teki her node `type`'ını bu
-sözlükten çözer.
+PURPOSE:
+Exposes every SRP `nn.Module` component in the
+`src/core/models/components/` package from a single place through
+`COMPONENT_REGISTRY`. `graph_compiler.compile_graph()` resolves each node
+`type` in the config against this dictionary.
 
-Yeni bir bileşen eklemek için:
-  1. `components/<yeni_bileşen>.py` dosyasını yaz — `nn.Module` alt sınıfı,
-     class-level `INPUT_SPEC`/`OUTPUT_SPEC` dict'leri tanımla.
-  2. Aşağıdaki `COMPONENT_REGISTRY`'e ekle.
-  3. Config'de `type: "<yeni_bileşen_anahtarı>"` kullan.
+To add a new component:
+  1. Write `components/<new_component>.py` - an `nn.Module` subclass that
+     defines class-level `INPUT_SPEC`/`OUTPUT_SPEC` dicts.
+  2. Add it to `COMPONENT_REGISTRY` below.
+  3. Use `type: "<new_component_key>"` in the config.
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Models / Components
-- Kullanılır by: lab.graf.graph_compiler, lab.graf.graph
+ARCHITECTURAL PLACEMENT & DEPENDENCIES:
+- Layer: Core Models / Components
+- Used by: lab.graf.graph_compiler, lab.graf.graph
 ================================================================
 """
 import torch.nn as nn

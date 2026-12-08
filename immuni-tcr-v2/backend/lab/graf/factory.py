@@ -1,23 +1,23 @@
 """
-FACTORY.PY — Model Mimarisi Fabrikası
+FACTORY.PY - Model Architecture Factory
 ================================================================
-AMAÇ:
-Config'in `model:` bloğunu `GraphModel`'e devreder. Mimariler artık ayrı
-Python sınıfları değil, config'teki `nodes` graph tanımlarıdır — yeni bir
-mimari/ablasyon eklemek için:
-  1. Config'de `model.nodes` graph'ını (ve `output`/`lr_groups`) yaz —
-     bkz. `src/core/models/graph_compiler.py` şema dokümantasyonu.
-  2. Gerekirse `src/core/models/components/` altına yeni bir SRP bileşen
-     dosyası ekle ve `COMPONENT_REGISTRY`'e kaydet.
-  3. Yeni Python sınıfı/factory değişikliği gerekmez.
+PURPOSE:
+Delegates the config's `model:` block to `GraphModel`. Architectures are no
+longer separate Python classes; they are the `nodes` graph definitions in the
+config. To add a new architecture/ablation:
+  1. Write the `model.nodes` graph (plus `output`/`lr_groups`) in the config -
+     see the schema documentation in `src/core/models/graph_compiler.py`.
+  2. If needed, add a new SRP component file under
+     `src/core/models/components/` and register it in `COMPONENT_REGISTRY`.
+  3. No new Python class or factory change is required.
 
-`lab.pipelines.train` / `lab.pipelines.evaluate` bu fabrika dışında hiçbir
-mimariye özel kod içermez.
+`lab.pipelines.train` / `lab.pipelines.evaluate` contain no architecture
+specific code outside this factory.
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Models
-- Kullanır: lab.graf.graph.GraphModel
-- Kullanılır by: lab.pipelines.train, lab.pipelines.evaluate
+ARCHITECTURAL PLACEMENT & DEPENDENCIES:
+- Layer: Core Models
+- Uses: lab.graf.graph.GraphModel
+- Used by: lab.pipelines.train, lab.pipelines.evaluate
 ================================================================
 """
 import torch.nn as nn
@@ -26,11 +26,11 @@ from lab.graf.graph import GraphModel
 
 
 def build_model(model_cfg: dict) -> nn.Module:
-    """`model_cfg`'den `GraphModel` örnekler (`model.architecture` "graph" olmalı)."""
+    """Instantiates a `GraphModel` from `model_cfg` (`model.architecture` must be "graph")."""
     architecture = model_cfg.get("architecture", "graph")
     if architecture != "graph":
         raise ValueError(
-            f"Bilinmeyen mimari: '{architecture}'. Tek geçerli seçenek: 'graph' "
-            f"(model.nodes graph tanımı — bkz. graph_compiler.py)."
+            f"Unknown architecture: '{architecture}'. The only valid option is 'graph' "
+            f"(a model.nodes graph definition - see graph_compiler.py)."
         )
     return GraphModel(model_cfg)

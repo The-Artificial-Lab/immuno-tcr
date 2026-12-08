@@ -1,30 +1,33 @@
-"""Bu belge hangi soruya cevap veriyor: TCR-epitop değerlendirme metrikleri
-hangi TEK tanımla hesaplanır?
+"""Which question does this document answer: under which SINGLE definition are
+TCR-epitope evaluation metrics computed?
 
-KANONİK METRİK MODÜLÜ. Projede macro-AUROC'un paydası uzun süre belgelenmemişti
-ve bu, yayın taslağında doğrudan bir tutarsızlık üretti:
+CANONICAL METRICS MODULE. The denominator of macro-AUROC went undocumented in
+this project for a long time, and that produced a direct inconsistency in the
+manuscript draft:
 
-    Taslak metni  : "≥5 pozitifi olan 62 epitop"  →  böyle bir küme YOK
-    Gerçek filtre : ">=1 pozitif, >=1 negatif"    →  n=62,  macro=0.6860
-    Metnin dediği : ">=5 pozitif, >=1 negatif"    →  n=47,  macro=0.6418
+    Draft text      : "62 epitopes with >=5 positives"  ->  no such set EXISTS
+    Actual filter   : ">=1 positive, >=1 negative"       ->  n=62,  macro=0.6860
+    What the text says: ">=5 positives, >=1 negative"    ->  n=47,  macro=0.6418
 
-held_out_v1'de 191 benzersiz epitop var; >=5 pozitifi olan 77, bunlardan
-AUROC'u matematiksel olarak tanımlı olan (>=1 negatifi de olan) 47, tek-sınıflı
-30. Yani raporlanan 62, "en az bir pozitif VE en az bir negatif" filtresine
-karşılık geliyor — tüm tanımların en gevşeği ve en yüksek sayıyı vereni.
+held_out_v1 contains 191 unique epitopes; 77 of them have >=5 positives, of
+which 47 have a mathematically defined AUROC (i.e. also have >=1 negative),
+leaving 30 single-class ones. So the reported 62 corresponds to the "at least
+one positive AND at least one negative" filter -- the loosest of all the
+definitions and the one that yields the largest count.
 
-BU MODÜLÜN KURALI: macro-AUROC'u tanımını belirtmeden hesaplayamazsınız.
-`min_pos` ve `min_neg` zorunlu argümanlardır, varsayılanı yoktur. Dönen
-`MacroResult` tanımı kendisiyle taşır ve `__str__`'i sayıyla birlikte tanımı
-basar. Amaç: bir sayı hiçbir yere tanımından ayrı kopyalanamasın.
+THE RULE OF THIS MODULE: you cannot compute macro-AUROC without stating its
+definition. `min_pos` and `min_neg` are required arguments with no defaults.
+The returned `MacroResult` carries its definition with it, and its `__str__`
+prints the definition alongside the number. The point: a number can never be
+copied anywhere apart from its definition.
 
-Bağımlılık yok (bu ortamda sklearn kurulu değil); saf stdlib.
+No dependencies (sklearn is not installed in this environment); pure stdlib.
 
-Kullanım:
+Usage:
     from tcr_metrics import load_rowlevel, macro_auroc, SPEC_REPORTED, SPEC_STRICT
     groups, scores, labels = load_rowlevel("...__held_out_v1.csv")
-    print(macro_auroc(groups, **SPEC_REPORTED))   # projenin raporladigi tanim
-    print(macro_auroc(groups, **SPEC_STRICT))     # metnin tarif ettigi tanim
+    print(macro_auroc(groups, **SPEC_REPORTED))   # the definition the project reports
+    print(macro_auroc(groups, **SPEC_STRICT))     # the definition the text describes
 """
 
 from __future__ import annotations
@@ -35,26 +38,26 @@ import math
 import statistics
 from dataclasses import dataclass
 
-# --- Adlandırılmış tanımlar ----------------------------------------------------
-# Bir sayıyı raporlarken hangisini kullandığınızı adıyla söyleyin.
+# --- Named definitions ---------------------------------------------------------
+# When you report a number, say by name which definition you used.
 
 SPEC_REPORTED = dict(min_pos=1, min_neg=1, single_class="skip")
-"""Projenin fiilen raporladığı tanım (n=62). En gevşek: 1 pozitifli bir epitop,
-491 pozitifli bir epitopla eşit ağırlık alır."""
+"""The definition the project actually reports (n=62). The loosest one: an
+epitope with 1 positive carries the same weight as one with 491 positives."""
 
 SPEC_STRICT = dict(min_pos=5, min_neg=1, single_class="skip")
-"""Yayın taslağının metninde tarif edilen tanım (n=47). İstatistiksel olarak
-daha savunulabilir; epitop başına en az 5 pozitif ister."""
+"""The definition described in the text of the manuscript draft (n=47). More
+defensible statistically; requires at least 5 positives per epitope."""
 
 SPEC_ALL = dict(min_pos=5, min_neg=0, single_class="half")
-"""Tek-sınıflı epitopları 0.5 sayan varyant (n=77). Yalnızca duyarlılık
-analizi için; AUROC tek sınıfta tanımsızdır, 0.5 bir varsayımdır."""
+"""Variant that counts single-class epitopes as 0.5 (n=77). For sensitivity
+analysis only; AUROC is undefined on a single class, and 0.5 is an assumption."""
 
 
-# --- Temel metrikler ----------------------------------------------------------
+# --- Core metrics -------------------------------------------------------------
 
 def _avg_ranks(values: list[float]) -> list[float]:
-    """Bağlı değerlere ortalama rank veren sıralama (AUROC için gerekli)."""
+    """Ranking that assigns average ranks to tied values (required for AUROC)."""
     order = sorted(range(len(values)), key=lambda i: values[i])
     ranks = [0.0] * len(values)
     i = 0
@@ -70,8 +73,9 @@ def _avg_ranks(values: list[float]) -> list[float]:
 
 
 def auroc(scores: list[float], labels: list[int]) -> float | None:
-    """Mann-Whitney U ile AUROC. Tek sınıfta None döner — tanımsızdır,
-    0.5 DÖNMEZ (0.5 bir varsayımdır ve sessizce ortalamaya karışmamalı)."""
+    """AUROC via Mann-Whitney U. Returns None on a single class -- it is
+    undefined there, and it does NOT return 0.5 (0.5 is an assumption and must
+    not slip silently into an average)."""
     n_pos = sum(labels)
     n_neg = len(labels) - n_pos
     if n_pos == 0 or n_neg == 0:
@@ -82,7 +86,7 @@ def auroc(scores: list[float], labels: list[int]) -> float | None:
 
 
 def auprc(scores: list[float], labels: list[int]) -> float | None:
-    """Average precision (basamak interpolasyonu). Pozitif yoksa None."""
+    """Average precision (step interpolation). None when there are no positives."""
     n_pos = sum(labels)
     if n_pos == 0:
         return None
@@ -95,7 +99,7 @@ def auprc(scores: list[float], labels: list[int]) -> float | None:
         j = i
         while j + 1 < len(pairs) and pairs[j + 1][0] == pairs[i][0]:
             j += 1
-        for k in range(i, j + 1):          # bagli skorlar tek blok islenir
+        for k in range(i, j + 1):          # tied scores are processed as one block
             if pairs[k][1] == 1:
                 tp += 1
             else:
@@ -109,7 +113,7 @@ def auprc(scores: list[float], labels: list[int]) -> float | None:
 
 
 def mcc_at(scores: list[float], labels: list[int], threshold: float) -> float:
-    """Sabit eşikte Matthews korelasyon katsayısı."""
+    """Matthews correlation coefficient at a fixed threshold."""
     tp = fp = tn = fn = 0
     for s, y in zip(scores, labels):
         pred = 1 if s >= threshold else 0
@@ -127,8 +131,9 @@ def mcc_at(scores: list[float], labels: list[int], threshold: float) -> float:
 
 def best_mcc(scores: list[float], labels: list[int],
              max_candidates: int = 400) -> tuple[float, float]:
-    """MCC'yi maksimize eden (mcc, eşik). Eşik taraması raporlanmalı —
-    'en iyi eşikte MCC' sabit eşikteki MCC'den farklı bir iddiadır."""
+    """The (mcc, threshold) pair that maximizes MCC. The threshold sweep must be
+    reported -- "MCC at the best threshold" is a different claim from MCC at a
+    fixed threshold."""
     cands = sorted(set(scores))
     if len(cands) > max_candidates:
         step = len(cands) / max_candidates
@@ -150,11 +155,11 @@ def pearson(xs: list[float], ys: list[float]) -> float | None:
     return (num / den) if den else None
 
 
-# --- macro-AUROC: tanım sayıdan ayrılamaz -------------------------------------
+# --- macro-AUROC: the definition is inseparable from the number ---------------
 
 @dataclass(frozen=True)
 class MacroResult:
-    """Bir macro-AUROC sayısı ve onu üreten tanım. Birlikte taşınırlar."""
+    """A macro-AUROC number together with the definition that produced it."""
     value: float | None
     n_epitopes: int
     min_pos: int
@@ -165,31 +170,31 @@ class MacroResult:
 
     @property
     def spec(self) -> str:
-        pol = {"skip": "atla", "half": "0.5 say"}[self.single_class]
-        return f">={self.min_pos} pozitif, >={self.min_neg} negatif, tek-sinif: {pol}"
+        pol = {"skip": "skip", "half": "count as 0.5"}[self.single_class]
+        return f">={self.min_pos} positive, >={self.min_neg} negative, single-class: {pol}"
 
     def __str__(self) -> str:
-        v = "tanimsiz" if self.value is None else f"{self.value:.4f}"
-        return (f"macro-AUROC = {v}  (n={self.n_epitopes} epitop)\n"
-                f"  tanim    : {self.spec}\n"
-                f"  atlanan  : {self.n_skipped_too_few} (yeterli ornek yok), "
-                f"{self.n_skipped_single_class} (tek sinif)")
+        v = "undefined" if self.value is None else f"{self.value:.4f}"
+        return (f"macro-AUROC = {v}  (n={self.n_epitopes} epitopes)\n"
+                f"  definition : {self.spec}\n"
+                f"  skipped    : {self.n_skipped_too_few} (too few samples), "
+                f"{self.n_skipped_single_class} (single class)")
 
 
 def macro_auroc(groups: dict[str, list[tuple[float, int]]], *,
                 min_pos: int, min_neg: int,
                 single_class: str = "skip") -> MacroResult:
-    """Epitop-başına AUROC'ların ortalaması.
+    """Mean of the per-epitope AUROCs.
 
-    `min_pos` ve `min_neg` ZORUNLUDUR — varsayılanı yoktur, çünkü bu projede
-    belgelenmemiş bir varsayılan doğrudan bir yayın tutarsızlığı üretti.
+    `min_pos` and `min_neg` are REQUIRED -- they have no defaults, because in
+    this project an undocumented default produced a published inconsistency.
 
     single_class:
-      "skip" — tek sınıflı epitop ortalamaya girmez (AUROC tanımsız)
-      "half" — 0.5 sayılır (BİR VARSAYIM; yalnızca duyarlılık analizi için)
+      "skip" -- single-class epitopes stay out of the average (AUROC undefined)
+      "half" -- counted as 0.5 (AN ASSUMPTION; for sensitivity analysis only)
     """
     if single_class not in ("skip", "half"):
-        raise ValueError("single_class 'skip' veya 'half' olmali")
+        raise ValueError("single_class must be 'skip' or 'half'")
     vals: list[float] = []
     skipped_single = skipped_few = 0
     for _epitope, rows in groups.items():
@@ -215,11 +220,11 @@ def macro_auroc(groups: dict[str, list[tuple[float, int]]], *,
     )
 
 
-# --- Veri yükleme -------------------------------------------------------------
+# --- Data loading -------------------------------------------------------------
 
 def load_rowlevel(path: str, *, score_col: str = "model_score",
                   label_col: str = "label", epitope_col: str = "epitope"):
-    """Satır-seviyesi tahmin CSV'si → (epitop grupları, düz skorlar, düz etiketler)."""
+    """Row-level prediction CSV -> (epitope groups, flat scores, flat labels)."""
     groups: dict[str, list[tuple[float, int]]] = collections.defaultdict(list)
     scores: list[float] = []
     labels: list[int] = []
@@ -234,25 +239,26 @@ def load_rowlevel(path: str, *, score_col: str = "model_score",
 
 
 def describe_benchmark(groups: dict[str, list[tuple[float, int]]]) -> str:
-    """Benchmark'ın epitop yapısı — macro sayısı okunurken gerekli bağlam."""
+    """The epitope structure of the benchmark -- context you need when reading a
+    macro number."""
     total = len(groups)
     ge5 = sum(1 for r in groups.values() if sum(y for _s, y in r) >= 5)
     ge5_ok = sum(1 for r in groups.values()
                  if sum(y for _s, y in r) >= 5 and any(y == 0 for _s, y in r))
     both = sum(1 for r in groups.values()
                if any(y == 1 for _s, y in r) and any(y == 0 for _s, y in r))
-    return (f"benzersiz epitop: {total}\n"
-            f"  >=1 poz VE >=1 neg (AUROC tanimli)   : {both}\n"
-            f"  >=5 pozitif                          : {ge5}\n"
-            f"  >=5 pozitif VE >=1 negatif           : {ge5_ok}\n"
-            f"  >=5 pozitif ama tek sinifli          : {ge5 - ge5_ok}")
+    return (f"unique epitopes: {total}\n"
+            f"  >=1 pos AND >=1 neg (AUROC defined)  : {both}\n"
+            f"  >=5 positives                        : {ge5}\n"
+            f"  >=5 positives AND >=1 negative       : {ge5_ok}\n"
+            f"  >=5 positives but single-class       : {ge5 - ge5_ok}")
 
 
 if __name__ == "__main__":
     import sys
     if len(sys.argv) < 2:
         print(__doc__)
-        print("Kullanim: python3 tcr_metrics.py <rowlevel.csv> [...]")
+        print("Usage: python3 tcr_metrics.py <rowlevel.csv> [...]")
         raise SystemExit(1)
     for path in sys.argv[1:]:
         groups, scores, labels = load_rowlevel(path)
@@ -270,9 +276,9 @@ if __name__ == "__main__":
         po = auroc(scores, labels)
         ap = auprc(scores, labels)
         mb, tb = best_mcc(scores, labels)
-        print(f"pooled AUROC = {po:.4f}   (tum satirlar birlikte; epitop-arasi "
-              f"skor varyansi nedeniyle macro'dan yuksek okunabilir)")
-        print(f"pooled AUPRC = {ap:.4f}   (taban orana duyarli)")
+        print(f"pooled AUROC = {po:.4f}   (all rows together; can read higher than "
+              f"macro because of between-epitope score variance)")
+        print(f"pooled AUPRC = {ap:.4f}   (sensitive to the base rate)")
         print(f"MCC @0.50    = {mcc_at(scores, labels, 0.5):.4f}")
-        print(f"MCC en iyi   = {mb:.4f}  (esik={tb:.4f}; esik taramasi raporlanmali)")
+        print(f"MCC best     = {mb:.4f}  (threshold={tb:.4f}; the sweep must be reported)")
         print()

@@ -1,43 +1,46 @@
-"""Bu belge hangi soruya cevap veriyor: bir TCR-epitop benchmark'ında model
-olmadan ulaşılabilen metadata kısayolları var mı, ve bir model bileşeninin
-kazancı o kısayolu mu sömürüyor yoksa gerçek sinyal mi?
+"""Which question does this document answer: does a TCR-epitope benchmark
+contain metadata shortcuts reachable without any model, and is a model
+component's gain exploiting such a shortcut or carrying real signal?
 
-İKİ TESTLİ TANISAL PROTOKOL
-===========================
+A TWO-TEST DIAGNOSTIC PROTOCOL
+==============================
 
-TEST 1 — Trivial baseline denetimi
-    Benchmark'ı, hiçbir model kullanmadan, yalnızca metadata'dan türetilen
-    skorlarla değerlendir: anotasyon var/yok bayrakları, dizi uzunluğu,
-    kaynak veritabanının pozitif oranı (bir oracle).
-    Kabul kriteri: eğitilmiş model HER trivial baseline'ı geçmelidir.
-    Geçemiyorsa benchmark o modeli değerlendirmek için uygun değildir.
+TEST 1 -- Trivial baseline audit
+    Evaluate the benchmark with no model at all, using scores derived purely
+    from metadata: annotation present/absent flags, sequence length, and the
+    positive rate of the source database (an oracle).
+    Acceptance criterion: the trained model must beat EVERY trivial baseline.
+    If it cannot, the benchmark is not fit for evaluating that model.
 
-TEST 2 — Kısayol-atfetme (falsifikasyon) testi
-    Epitop başına "kısayol-uygunluğu" tanımla: pozitiflerin ve negatiflerin
-    anotasyon-tamlık oranları arasındaki mutlak fark. Fark büyükse o epitopta
-    "anotasyonu var mı" sorusu etiketi ele verir, yani kısayol kullanılabilir.
-    Sonra bu uygunluğu, iki model arasındaki epitop-başına AUROC farkıyla
-    korele et.
-        r > 0  →  bileşenin kazancı kısayolla birlikte artıyor: SÖMÜRÜ ŞÜPHESİ
-        r <= 0 →  kazanç kısayolun yokluğunda yoğunlaşıyor: KISAYOLDAN BAĞIMSIZ
+TEST 2 -- Shortcut-attribution (falsification) test
+    Define a per-epitope "shortcut availability": the absolute difference
+    between the annotation-completeness rates of the positives and of the
+    negatives. Where that difference is large, asking "is it annotated?" gives
+    the label away for that epitope, so the shortcut is usable.
+    Then correlate that availability with the per-epitope AUROC difference
+    between two models.
+        r > 0  ->  the component's gain grows with the shortcut: EXPLOITATION SUSPECTED
+        r <= 0 ->  the gain concentrates where the shortcut is absent: SHORTCUT-INDEPENDENT
 
-    Kısayol hipotezi r > 0 öngörür. Ölçülen r negatifse hipotez reddedilir.
+    The shortcut hypothesis predicts r > 0. If the measured r is negative, the
+    hypothesis is rejected.
 
-NEDEN BU PROTOKOL
-    Alan, benchmark'ların bozuk olduğunu biliyor (Lu 2025 Nature Methods;
-    IMMREP23 retrospektifi 2024 — peptidi yok sayan bir TCR-sayım baseline'ı
-    AUC_0.1 > 0.7 almış). Ama "benchmark bozuk olduğuna göre BENİM bileşenimin
-    kazancı gerçek mi" sorusunun yapıcı bir cevabı yok. Test 2 o cevap.
+WHY THIS PROTOCOL
+    The field knows benchmarks are broken (Lu 2025 Nature Methods; the IMMREP23
+    retrospective, 2024 -- a TCR-count baseline that ignores the peptide scored
+    AUC_0.1 > 0.7). What has had no constructive answer is the question "given
+    that the benchmark is broken, is MY component's gain real?". Test 2 is that
+    answer.
 
-SINIRLAMA — açıkça
-    Test 2 yalnızca TEK bir kısayol kanalını ölçer: anotasyon eksikliği
-    (missingness). Epitop frekansı, TCR tekrar sayısı, near-duplicate'ler gibi
-    bilinen diğer kanallar bu testin kapsamında DEĞİLDİR. Negatif bir r,
-    "hiçbir kısayol yok" demez; "ölçülen kısayol bu kazancı açıklamıyor" der.
+LIMITATION -- stated plainly
+    Test 2 measures exactly ONE shortcut channel: annotation missingness. Other
+    known channels such as epitope frequency, TCR repeat count and
+    near-duplicates are NOT in scope. A negative r does not say "there is no
+    shortcut"; it says "the shortcut we measured does not explain this gain".
 
-KURAL: her sayı, kendisini üreten tanımla birlikte basılır.
+RULE: every number is printed together with the definition that produced it.
 
-Kullanım:
+Usage:
     python3 shortcut_audit.py --benchmark data/benchmarks/held_out_v1.csv \\
         --model  lab/results/.../categorical_negs_v4_refrozen__held_out_v1.csv \\
         --baseline lab/results/.../combo1__held_out_v1.csv \\
@@ -58,7 +61,7 @@ from tcr_metrics import (SPEC_REPORTED, SPEC_STRICT, auroc, macro_auroc,
 ANNOT_MISSING = {"UNKNOWN", "", "NA", "nan", "None"}
 
 
-# --- Benchmark yükleme ---------------------------------------------------------
+# --- Benchmark loading ---------------------------------------------------------
 
 def load_benchmark(path: str) -> list[dict]:
     with open(path, newline="", encoding="utf-8") as fh:
@@ -72,10 +75,10 @@ def group_by_epitope(rows: list[dict]) -> dict[str, list[dict]]:
     return dict(g)
 
 
-# --- TEST 1: trivial baseline'lar ---------------------------------------------
+# --- TEST 1: trivial baselines ------------------------------------------------
 
 def trivial_scorers(rows: list[dict]) -> list[tuple[str, str, callable]]:
-    """(ad, tanım, skorlayıcı). Hiçbiri modele dokunmaz."""
+    """(name, definition, scorer). None of these touch a model."""
     pos = collections.Counter()
     tot = collections.Counter()
     for r in rows:
@@ -88,14 +91,14 @@ def trivial_scorers(rows: list[dict]) -> list[tuple[str, str, callable]]:
     for col in ("v_gene", "j_gene", "hla"):
         if col in rows[0]:
             out.append((
-                f"[{col} anotasyonu YOK]",
-                f"skor = 1 if {col} in {{UNKNOWN,...}} else 0  (tek bit)",
+                f"[{col} annotation MISSING]",
+                f"score = 1 if {col} in {{UNKNOWN,...}} else 0  (a single bit)",
                 lambda r, c=col: 1.0 if r.get(c, "") in ANNOT_MISSING else 0.0,
             ))
-    out.append(("len(CDR3b)", "skor = len(cdr3b)  (dizi uzunlugu, sinyalsiz kontrol)",
+    out.append(("len(CDR3b)", "score = len(cdr3b)  (sequence length, signal-free control)",
                 lambda r: float(len(r["cdr3b"]))))
-    out.append(("kaynak pozitif-orani (ORACLE)",
-                "skor = o kaynagin benchmark'taki pozitif orani  (saf metadata)",
+    out.append(("source positive rate (ORACLE)",
+                "score = that source's positive rate in the benchmark  (pure metadata)",
                 lambda r, m=src_rate: m[r["source"]]))
     return out
 
@@ -103,9 +106,9 @@ def trivial_scorers(rows: list[dict]) -> list[tuple[str, str, callable]]:
 def run_test1(bench_rows: list[dict], model_paths: dict[str, str], specs: dict) -> None:
     grp = group_by_epitope(bench_rows)
     print("=" * 78)
-    print("TEST 1 — TRIVIAL BASELINE DENETIMI")
+    print("TEST 1 -- TRIVIAL BASELINE AUDIT")
     print("=" * 78)
-    print("Kabul kriteri: egitilmis model HER trivial baseline'i gecmeli.\n")
+    print("Acceptance criterion: the trained model must beat EVERY trivial baseline.\n")
 
     rows_out: list[tuple[str, dict, str]] = []
     for name, defn, fn in trivial_scorers(bench_rows):
@@ -122,24 +125,24 @@ def run_test1(bench_rows: list[dict], model_paths: dict[str, str], specs: dict) 
 
     w = max(len(n) for n, _v, _d in rows_out) + 2
     hdr = "".join(f"{sn:>14s}" for sn in specs)
-    print(f"{'skorlayici':{w}s}{hdr}")
+    print(f"{'scorer':{w}s}{hdr}")
     print("-" * (w + 14 * len(specs)))
     for name, vals, _d in rows_out:
         cells = "".join(
             f"{(f'{vals[sn].value:.4f}' if vals[sn].value is not None else '-'):>8s}"
             f"{'/' + str(vals[sn].n_epitopes):>6s}" for sn in specs)
         print(f"{name:{w}s}{cells}")
-    print(f"\n  (hucre bicimi: macro-AUROC / n_epitop)")
+    print(f"\n  (cell format: macro-AUROC / n_epitopes)")
     for sn, sp in specs.items():
         r = macro_auroc({"x": [(0.0, 0), (1.0, 1)]}, **sp)
-        print(f"  {sn:14s} tanim: {r.spec}")
-    print("\n  tanimlar:")
+        print(f"  {sn:14s} definition: {r.spec}")
+    print("\n  definitions:")
     for name, _v, defn in rows_out:
         if not name.startswith("MODEL:"):
             print(f"    {name:34s} {defn}")
 
-    # Kabul kriteri degerlendirmesi
-    print("\n  SONUC:")
+    # Evaluate the acceptance criterion
+    print("\n  VERDICT:")
     models = [(n, v) for n, v, _d in rows_out if n.startswith("MODEL:")]
     trivs = [(n, v) for n, v, _d in rows_out if not n.startswith("MODEL:")]
     for sn in specs:
@@ -148,17 +151,17 @@ def run_test1(bench_rows: list[dict], model_paths: dict[str, str], specs: dict) 
                 continue
             beaten = [tn for tn, tv in trivs
                       if tv[sn].value is not None and tv[sn].value >= mv[sn].value]
-            verdict = "GECTI" if not beaten else "GECEMEDI: " + ", ".join(beaten)
+            verdict = "PASS" if not beaten else "FAIL, beaten by: " + ", ".join(beaten)
             print(f"    [{sn}] {mn} -> {verdict}")
 
 
-# --- TEST 2: kısayol-atfetme ---------------------------------------------------
+# --- TEST 2: shortcut attribution ---------------------------------------------
 
 def shortcut_availability(rows: list[dict], annot_col: str = "v_gene") -> float | None:
-    """Epitop başına kısayol-uygunluğu:
-        | (anotasyonlu pozitif orani) - (anotasyonlu negatif orani) |
-    0.0 = kisayol kullanilamaz (iki sinif da ayni anotasyon durumunda)
-    1.0 = kisayol etiketi tam ele verir
+    """Per-epitope shortcut availability:
+        | (annotated fraction of positives) - (annotated fraction of negatives) |
+    0.0 = the shortcut is unusable (both classes in the same annotation state)
+    1.0 = the shortcut gives the label away completely
     """
     pos = [r for r in rows if r["label"] == "1"]
     neg = [r for r in rows if r["label"] == "0"]
@@ -176,12 +179,12 @@ def run_test2(bench_rows: list[dict], path_a: str, path_b: str,
     ga, _, _ = load_rowlevel(path_a)
     gb, _, _ = load_rowlevel(path_b)
     print("\n" + "=" * 78)
-    print(f"TEST 2 — KISAYOL-ATFETME: {label_a} vs {label_b}")
+    print(f"TEST 2 -- SHORTCUT ATTRIBUTION: {label_a} vs {label_b}")
     print("=" * 78)
-    print(f"kisayol kanali   : '{annot_col}' anotasyon eksikligi")
-    print(f"uygunluk tanimi  : |anotasyonlu_poz_orani - anotasyonlu_neg_orani|")
-    print(f"kazanc tanimi    : AUROC({label_a}) - AUROC({label_b}), epitop basina")
-    print(f"hipotez          : kisayol somuruluyorsa r > 0 beklenir\n")
+    print(f"shortcut channel : missingness of the '{annot_col}' annotation")
+    print(f"availability def : |annotated_pos_rate - annotated_neg_rate|")
+    print(f"gain definition  : AUROC({label_a}) - AUROC({label_b}), per epitope")
+    print(f"hypothesis       : if the shortcut is exploited, expect r > 0\n")
 
     for sname, spec in specs.items():
         pts: list[tuple[float, float, str, int, int]] = []
@@ -199,31 +202,31 @@ def run_test2(bench_rows: list[dict], path_a: str, path_b: str,
                 continue
             pts.append((av, aa - ab, ep, n_pos, n_neg))
         if len(pts) < 4:
-            print(f"[{sname}] yeterli epitop yok (n={len(pts)})")
+            print(f"[{sname}] not enough epitopes (n={len(pts)})")
             continue
         r = pearson([p[0] for p in pts], [p[1] for p in pts])
         pts.sort(key=lambda t: t[0])
         h = len(pts) // 2
         lo = statistics.mean([p[1] for p in pts[:h]])
         hi = statistics.mean([p[1] for p in pts[-h:]])
-        verdict = ("KISAYOLDAN BAGIMSIZ (hipotez reddedildi)" if r is not None and r <= 0
-                   else "SOMURU SUPHESI (hipotez reddedilemedi)")
-        print(f"[{sname}]  n={len(pts)} epitop")
-        print(f"  r(kisayol-uygunlugu, kazanc) = {r:+.3f}   -> {verdict}")
-        print(f"  kisayol YOK yarisi  (uygunluk <= {pts[h-1][0]:.2f}): ortalama kazanc {lo:+.4f}")
-        print(f"  kisayol VAR yarisi  (uygunluk >= {pts[-h][0]:.2f}): ortalama kazanc {hi:+.4f}")
+        verdict = ("SHORTCUT-INDEPENDENT (hypothesis rejected)" if r is not None and r <= 0
+                   else "EXPLOITATION SUSPECTED (hypothesis not rejected)")
+        print(f"[{sname}]  n={len(pts)} epitopes")
+        print(f"  r(shortcut availability, gain) = {r:+.3f}   -> {verdict}")
+        print(f"  shortcut-ABSENT half  (availability <= {pts[h-1][0]:.2f}): mean gain {lo:+.4f}")
+        print(f"  shortcut-PRESENT half (availability >= {pts[-h][0]:.2f}): mean gain {hi:+.4f}")
         top = sorted(pts, key=lambda t: -t[1])[:5]
-        print(f"  en buyuk 5 kazanc (epitop, kazanc, uygunluk, poz/neg):")
+        print(f"  top 5 gains (epitope, gain, availability, pos/neg):")
         for av, d, ep, np_, nn in top:
-            print(f"     {ep:14s} {d:+.3f}  uygunluk={av:.2f}  {np_}/{nn}")
+            print(f"     {ep:14s} {d:+.3f}  availability={av:.2f}  {np_}/{nn}")
         print()
 
 
-# --- Benchmark yapı denetimi ---------------------------------------------------
+# --- Benchmark structure audit ---------------------------------------------------
 
 def run_structure(bench_rows: list[dict]) -> None:
     print("=" * 78)
-    print("BENCHMARK YAPI DENETIMI")
+    print("BENCHMARK STRUCTURE AUDIT")
     print("=" * 78)
     pos = collections.Counter(); tot = collections.Counter(); ann = collections.Counter()
     has_gene = "v_gene" in bench_rows[0]
@@ -233,8 +236,8 @@ def run_structure(bench_rows: list[dict]) -> None:
             pos[s] += 1
         if has_gene and r.get("v_gene", "") not in ANNOT_MISSING:
             ann[s] += 1
-    print(f"{'kaynak':20s}{'pozitif':>9s}{'negatif':>9s}{'pos_orani':>11s}"
-          f"{'anot_tam':>10s}")
+    print(f"{'source':20s}{'positive':>9s}{'negative':>9s}{'pos_rate':>11s}"
+          f"{'annotated':>10s}")
     print("-" * 59)
     single = []
     for s in sorted(tot):
@@ -243,33 +246,34 @@ def run_structure(bench_rows: list[dict]) -> None:
             single.append(s)
         print(f"{s:20s}{p:9d}{n:9d}{p/tot[s]:11.3f}"
               f"{(ann[s]/tot[s] if has_gene else float('nan')):10.3f}")
-    print(f"\n  {len(single)}/{len(tot)} kaynak TEK SINIFLI: {', '.join(single)}")
-    print("  -> kaynak kimligi etiketle koreleyse, kaynak izi tasiyan her ozellik")
-    print("     etiket hakkinda bilgi tasir. Test 1 bunu olcer.")
+    print(f"\n  {len(single)}/{len(tot)} sources are SINGLE-CLASS: {', '.join(single)}")
+    print("  -> if source identity correlates with the label, every feature that")
+    print("     carries a source trace carries label information. Test 1 measures that.")
     if has_gene:
-        # UC YOLLU kirilim. Bu ayrim kritik: bu projede 'bos dize' ile 'UNKNOWN'
-        # ayni sayildiginda Test 2'nin isareti TERS DONDU (r=-0.655 -> r=+0.764).
-        # Bos dize anotasyon YOKLUGUDUR; ayri bir kategori olarak basilir.
+        # THREE-WAY breakdown. The distinction is critical: in this project,
+        # counting the empty string and 'UNKNOWN' as the same thing FLIPPED the
+        # sign of test 2 (r=-0.655 -> r=+0.764). An empty string is the ABSENCE
+        # of annotation and is reported as its own category.
         def cat(v: str) -> str:
             if v == "":
-                return "BOS"
-            return "UNKNOWN" if v == "UNKNOWN" else "GERCEK_GEN"
+                return "EMPTY"
+            return "UNKNOWN" if v == "UNKNOWN" else "REAL_GENE"
         c = collections.Counter((cat(r.get("v_gene", "")), r["label"]) for r in bench_rows)
-        print(f"\n  v_gene anotasyon durumu (UC YOLLU — bos dize ayri kategori):")
-        print(f"    {'durum':12s}{'pozitif':>9s}{'negatif':>9s}{'pos_orani':>11s}")
-        for k in ("GERCEK_GEN", "UNKNOWN", "BOS"):
+        print(f"\n  v_gene annotation state (THREE-WAY -- empty string is its own category):")
+        print(f"    {'state':12s}{'positive':>9s}{'negative':>9s}{'pos_rate':>11s}")
+        for k in ("REAL_GENE", "UNKNOWN", "EMPTY"):
             p, n = c[(k, "1")], c[(k, "0")]
             if p + n:
                 flag = ""
                 if p and not n:
-                    flag = "   <- SADECE POZITIF: anotasyon varligi etiketi ele veriyor"
+                    flag = "   <- POSITIVE ONLY: the presence of annotation gives the label away"
                 elif n and not p:
-                    flag = "   <- SADECE NEGATIF"
+                    flag = "   <- NEGATIVE ONLY"
                 print(f"    {k:12s}{p:9d}{n:9d}{p/(p+n):11.3f}{flag}")
-        if c[("GERCEK_GEN", "0")] == 0 and c[("GERCEK_GEN", "1")] > 0:
-            print("\n    UYARI: gercek gen anotasyonu tasiyan HICBIR negatif satir yok.")
-            print("    Bu benchmark uzerinde V/J geninin gercek baglanma sinyali")
-            print("    OLCULEMEZ — anotasyon-tam bir alt kume kurulamaz.")
+        if c[("REAL_GENE", "0")] == 0 and c[("REAL_GENE", "1")] > 0:
+            print("\n    WARNING: there is NO negative row carrying a real gene annotation.")
+            print("    On this benchmark the genuine binding signal of the V/J gene")
+            print("    CANNOT BE MEASURED: no annotation-complete subset can be built.")
     print()
 
 
@@ -277,16 +281,16 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--benchmark", required=True,
-                    help="etiket + metadata iceren benchmark CSV (v_gene/hla/source)")
-    ap.add_argument("--model", action="append", default=[], metavar="ETIKET=YOL",
-                    help="Test 1'e girecek egitilmis model tahminleri")
+                    help="benchmark CSV with labels and metadata (v_gene/hla/source)")
+    ap.add_argument("--model", action="append", default=[], metavar="LABEL=PATH",
+                    help="trained-model predictions to feed into test 1")
     ap.add_argument("--compare", nargs=2, action="append", default=[],
-                    metavar=("ETIKET_A=YOL", "ETIKET_B=YOL"),
-                    help="Test 2: A ve B arasindaki kazanci kisayola karsi atfet")
+                    metavar=("LABEL_A=PATH", "LABEL_B=PATH"),
+                    help="test 2: attribute the gain from A to B against the shortcut")
     ap.add_argument("--annot-col", default="v_gene",
-                    help="kisayol kanali olarak kullanilacak anotasyon kolonu")
+                    help="the annotation column to use as the shortcut channel")
     ap.add_argument("--spec", default="both", choices=("reported", "strict", "both"),
-                    help="macro-AUROC tanimi (bkz. tcr_metrics.py)")
+                    help="macro-AUROC definition (see tcr_metrics.py)")
     a = ap.parse_args(argv)
 
     specs = {}
@@ -296,12 +300,12 @@ def main(argv: list[str] | None = None) -> int:
         specs[">=5poz"] = SPEC_STRICT
 
     bench = load_benchmark(a.benchmark)
-    print(f"benchmark: {a.benchmark}  ({len(bench)} satir)\n")
+    print(f"benchmark: {a.benchmark}  ({len(bench)} rows)\n")
     run_structure(bench)
 
     def split(kv: str) -> tuple[str, str]:
         if "=" not in kv:
-            raise SystemExit(f"--model/--compare bicimi 'ETIKET=YOL' olmali: {kv}")
+            raise SystemExit(f"--model/--compare must have the form 'LABEL=PATH': {kv}")
         k, v = kv.split("=", 1)
         return k, v
 
@@ -313,10 +317,10 @@ def main(argv: list[str] | None = None) -> int:
         run_test2(bench, pa, pb, la, lb, specs, a.annot_col)
 
     print("=" * 78)
-    print("SINIRLAMA: Test 2 yalnizca anotasyon-eksikligi kanalini olcer.")
-    print("Epitop frekansi, TCR tekrar sayisi ve near-duplicate kanallari kapsam")
-    print("DISINDADIR. Negatif r 'hicbir kisayol yok' demez; 'olculen kisayol bu")
-    print("kazanci aciklamiyor' der.")
+    print("LIMITATION: test 2 measures the annotation-missingness channel only.")
+    print("The epitope-frequency, TCR-repeat-count and near-duplicate channels are")
+    print("OUT OF SCOPE. A negative r does not say 'there is no shortcut'; it says")
+    print("'the measured shortcut does not explain this gain'.")
     print("=" * 78)
     return 0
 

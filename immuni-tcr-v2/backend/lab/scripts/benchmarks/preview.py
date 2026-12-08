@@ -5,9 +5,9 @@ for path in sys.argv[1:]:
         cols = rd.fieldnames
         rows = list(rd)
     lab = next((c for c in cols if c.lower() in ('label','binder','y','class')), None)
-    print(f"{path.split('recon/')[-1]:62s} n={len(rows):>7} kolon={cols}")
+    print(f"{path.split('recon/')[-1]:62s} n={len(rows):>7} columns={cols}")
     if lab:
         c = collections.Counter(r[lab] for r in rows)
-        print(f"   etiket '{lab}': {dict(c)}")
+        print(f"   label '{lab}': {dict(c)}")
     else:
-        print("   etiket kolonu YOK -> |p-n| tanimsiz")
+        print("   NO label column -> |p-n| undefined")

@@ -1,38 +1,39 @@
 # configs/experiments/model_v3_generalist_combo_v4_categorical_negs.yaml
 # ==============================================================================
-# KATMAN 1 KAPSAMLILAŞTIRMA -- FIRSAT #22 + #29 + #2 + #16, TEK RETRAIN
+# LAYER 1 BROADENING -- OPPORTUNITIES #22 + #29 + #2 + #16, IN ONE RETRAIN
 # ==============================================================================
-# Adım 4 (bilineer Atchley bias) 3 denemede kapatıldıktan sonra, kullanıcı
-# Katman 1'in Katman 2/3'ün üzerine fine-tune edeceği TEMEL olduğunu vurgulayıp
-# daha kapsamlı hale getirilmesini istedi. Bu config, üç bağımsız-ama-ucuz
-# fırsatı TEK retrain'de birleştiriyor (üçü de opt-in, tek tek de test
-# edilebilir -- confound riski not edildi, EVAL_HELD_OUT_V1.md'de açıkça
-# belirtilecek):
+# After step 4 (the bilinear Atchley bias) was dropped following three
+# attempts, the decision was to make layer 1 broader, since it is the BASE
+# that layers 2 and 3 fine-tune on top of. This config combines three
+# independent but cheap opportunities in a SINGLE retrain. All three are
+# opt-in and can also be tested separately; the confounding risk is noted
+# here and stated explicitly in EVAL_HELD_OUT_V1.md:
 #
-#   1. Fırsat #22 (LIT_11) + #29 (LIT_13) -- negative_sampling.strategy:
-#      categorical_hla. random_mispair'in gözden kaçırdığı boşluk: aday
-#      negatif epitop seçerken HLA'yı hiç dikkate almıyordu. Yeni strateji
-#      adayları ÖNCE aynı HLA allel-grubuna, sonra aynı locus'a daraltıyor
-#      (uygun aday yoksa tam-rastgeleye düşüyor) + min-Levenshtein epitop-
-#      mesafe kısıtı (yanlış-negatif riskini azaltır).
+#   1. Opportunities #22 (LIT_11) and #29 (LIT_13) -- negative_sampling.
+#      strategy: categorical_hla. The gap random_mispair missed: it ignored
+#      the HLA entirely when picking a candidate negative epitope. The new
+#      strategy narrows candidates FIRST to the same HLA allele group, then
+#      to the same locus (falling back to fully random when no suitable
+#      candidate exists), plus a minimum-Levenshtein epitope distance
+#      constraint, which lowers the false-negative risk.
 #
-#   2. Fırsat #16 (LIT_08) -- vdjdb_clean_master.csv'ye eklenen contam_weight
-#      sütunu (10x-Genomics kaynaklı satırlar için 0.3, diğerleri 1.0)
-#      artık sample_weight'e opt-in çarpan olarak giriyor (combiner.
-#      preserve_columns ile taşınıyor).
+#   2. Opportunity #16 (LIT_08) -- the contam_weight column added to
+#      vdjdb_clean_master.csv (0.3 for 10x-Genomics-derived rows, 1.0
+#      otherwise) now enters sample_weight as an opt-in multiplier, carried
+#      through combiner.preserve_columns.
 #
-#   3. Fırsat #2 (LIT_04/06) -- V/J gen kategorik kodlaması. Yeni
-#      `gene_encoder` node'u (mlp_block, in=130) fusion_proj'a 4. girdi
-#      olarak ekleniyor (in_dim 1440->1920). Veri zaten mevcuttu, hiç
-#      kullanılmıyordu.
+#   3. Opportunity #2 (LIT_04/06) -- categorical V/J gene encoding. A new
+#      `gene_encoder` node (mlp_block, in=130) is added as a fourth input to
+#      fusion_proj (in_dim 1440->1920). The data was already there and
+#      simply unused.
 #
-# Warm-start: combo1'in checkpoint'inden başlıyor (strict=False) -- ESM
-# omurgası, cross-attention, hla_encoder, binding_head isim+şekil eşleşerek
-# transfer olacak; fusion_proj (şekil değişti) ve gene_encoder (yeni) rastgele
-# init'te kalacak, sadece bu iki katman sıfırdan öğrenilecek.
+# Warm start: begins from combo1's checkpoint (strict=False). The ESM
+# backbone, cross-attention, hla_encoder and binding_head transfer by
+# matching name and shape; fusion_proj (shape changed) and gene_encoder
+# (new) stay at random init, so only those two layers learn from scratch.
 #
-# Diğer her şey (mimari iskelet, seed, split, loss, ESM ayarları) combo1 ile
-# BİREBİR AYNI -- karşılaştırma temiz kalsın diye.
+# Everything else -- architectural skeleton, seed, split, loss, ESM settings
+# -- is IDENTICAL to combo1, to keep the comparison clean.
 # ==============================================================================
 
 run_name: model_v3_generalist_combo_v4_categorical_negs

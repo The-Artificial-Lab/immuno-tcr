@@ -1,19 +1,20 @@
 """
-ADDITIVE_FUSION.PY — Parametresiz Toplamsal Füzyon
+ADDITIVE_FUSION.PY - Parameter-free Additive Fusion
 ================================================================
-AMAÇ:
-İki veya daha fazla `(B,D)` tensörünü eleman-bazlı toplar:
+PURPOSE:
+Sums two or more `(B,D)` tensors element-wise:
 
     out = parts[0] + parts[1] + ...
 
-Eski `model_c_v2/transformer.py::TCREpitopeTransformer.forward`'daki
-`query = tcr_emb + hla_emb` ifadesinin genel karşılığıdır — `tcr_emb` ve
-`hla_emb` artık ayrı node çıktıları, bu bileşen onları toplar.
+This is the general counterpart of the `query = tcr_emb + hla_emb`
+expression in the old `model_c_v2/transformer.py::TCREpitopeTransformer.forward`:
+`tcr_emb` and `hla_emb` are now separate node outputs, and this component
+adds them together.
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Models / Components
-- Kullanır: torch, torch.nn
-- Kullanılır by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
+ARCHITECTURAL PLACEMENT & DEPENDENCIES:
+- Layer: Core Models / Components
+- Uses: torch, torch.nn
+- Used by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
 ================================================================
 """
 import torch
@@ -21,7 +22,7 @@ import torch.nn as nn
 
 
 class AdditiveFusion(nn.Module):
-    """Eleman-bazlı toplam: `(B,D)` parçaları -> `(B,D)`."""
+    """Element-wise sum: `(B,D)` parts -> `(B,D)`."""
 
     INPUT_SPEC = {"parts": "list[(B,D)]"}
     OUTPUT_SPEC = {"out": "(B,D)"}

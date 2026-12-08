@@ -1,27 +1,28 @@
 """
-ESM_CLS_ARM.PY — Kendi İçinde Projeksiyonlu ESM-2 CLS-Pooling Kolu
+ESM_CLS_ARM.PY -- ESM-2 CLS-pooling arm with its own projection
 ================================================================
-AMAÇ:
-Bir diziyi (CDR3b veya epitop) ESM-2 ile encode eder, CLS token'ını
-(`last_hidden_state[:,0,:]`) alır ve `Linear(esm_hidden,hidden_dim)
--> LayerNorm` ile graph'ın global `hidden_dim`'ine (D) projekte eder:
+PURPOSE:
+Encodes one sequence (CDR3b or epitope) with ESM-2, takes the CLS token
+(`last_hidden_state[:,0,:]`) and projects it onto the graph's global
+`hidden_dim` (D) with `Linear(esm_hidden,hidden_dim) -> LayerNorm`:
 
     out = LayerNorm(Linear(esm(input_ids,attention_mask).last_hidden_state[:,0,:]))
 
-Eski `model_c_v2/encoder.py::_ESMArm`'ın birebir karşılığıdır
-(`DualArmEncoder`, iki bağımsız — paylaşılmayan — örnek: `tcr_arm`,
-`epitope_arm`).
+This is the exact equivalent of the earlier `model_c_v2/encoder.py::_ESMArm`
+(`DualArmEncoder`, two independent -- not shared -- instances: `tcr_arm`
+and `epitope_arm`).
 
-`esm_backbone`'dan farkı: çıktısı `(B,L,D)` token-level değil, doğrudan
-`(B,D)` — CLS-pool + projeksiyon bileşenin İÇİNDE yapılır. Bu sayede ESM
-modelinin gerçek `hidden_size`'ı (örn. 35M -> 480) graph'ın global
-`hidden_dim`'inden (örn. 320) farklı olabilir; uyumsuzluk asla graph'ın
-sembolik ortamına sızmaz — sadece bu node'un kendi `proj` katmanı bilir.
+How it differs from `esm_backbone`: the output is not token-level `(B,L,D)`
+but `(B,D)` directly, because the CLS pool and the projection happen INSIDE
+the component. That way the ESM model's real `hidden_size` (e.g. 480 for
+the 35M model) may differ from the graph's global `hidden_dim` (e.g. 320);
+the mismatch never leaks into the graph's symbolic environment -- only this
+node's own `proj` layer knows about it.
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Models / Components
-- Kullanır: torch, torch.nn, transformers
-- Kullanılır by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
+- Layer: Core Models / Components
+- Uses: torch, torch.nn, transformers
+- Used by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
 ================================================================
 """
 import logging
@@ -34,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 
 class ESMClsArm(nn.Module):
-    """ESM-2 -> CLS token -> Linear+LayerNorm projeksiyonu -> (B,D)."""
+    """ESM-2 -> CLS token -> Linear+LayerNorm projection -> (B,D)."""
 
     INPUT_SPEC = {"input_ids": "(B,L)", "attention_mask": "(B,L)"}
     OUTPUT_SPEC = {"out": "(B,D)"}
@@ -58,4 +59,4 @@ class ESMClsArm(nn.Module):
         for layer in self.esm.encoder.layer[:n]:
             for p in layer.parameters():
                 p.requires_grad = False
-        logger.info("ESM-2 (CLS-arm): ilk %d katman donduruldu.", n)
+        logger.info("ESM-2 (CLS arm): first %d layers frozen.", n)

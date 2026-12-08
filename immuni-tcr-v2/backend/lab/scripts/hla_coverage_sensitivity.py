@@ -1,28 +1,32 @@
 #!/usr/bin/env python3
-"""%80.9 ne kadar saglam, ve hangi aleli duzeltmek ne kazandirir?
+"""How robust is the 80.9% figure, and what does fixing each allele buy?
 
-Kullanim:
+Usage:
     python lab/scripts/hla_coverage_sensitivity.py [--n 10700] [--sims 2000] [--json o.json]
 
-`hla_population_coverage.py` "nufusun %80.9'u performansin olculemedigi en az
-bir alel tasiyor" diyor. Bu betik o sayinin iki sorusuna cevap verir:
+`hla_population_coverage.py` reports that "80.9% of the population carries at
+least one allele for which performance has never been measured". This script
+answers the two questions that number raises:
 
-1. ORNEKLEME BELIRSIZLIGI. Frekanslar N≈10.700 kisilik (2N kromozom) dort
-   birincil kaynaktan derlendi. Her alel frekansi binom cekimiyle yeniden
-   ornekleniyor ve Hardy-Weinberg uzerinden %95 araligi veriliyor.
-   Olculen (2026-12-02, tohum 17): %80.4 - %81.3, genislik 1.0 puan.
-   -> Frekans tablosunun belirsizligi iddiayi tehdit ETMIYOR.
+1. SAMPLING UNCERTAINTY. The frequencies were compiled from four primary
+   sources covering N~10,700 people (2N chromosomes). Each allele frequency is
+   resampled with a binomial draw and a 95% interval is derived through
+   Hardy-Weinberg.
+   Measured (2026-12-02, seed 17): 80.4% - 81.3%, a width of 1.0 point.
+   -> Uncertainty in the frequency table does NOT threaten the claim.
 
-2. NE YAPILMALI. Hangi aleli degerlendirilebilir yapmak kac puan kazandirir
-   (leave-one-out) ve en yaygin k aleli duzeltmek nereye goturur.
-   Olculen: yalniz C*04:01 -> 9.3 puan; en yaygin uc alel (C*04:01, B*51:01,
-   C*06:02) -> %80.9'dan %55.6'ya; alti alel -> %34.3.
-   -> Sikayeti SARTNAMEYE cevirir: bir benchmark'in hangi alellere iki
-      sinifli epitop eklemesi gerektigi.
+2. WHAT TO DO ABOUT IT. How many points does making a given allele evaluable
+   buy (leave-one-out), and where does fixing the k most common ones land.
+   Measured: C*04:01 alone -> 9.3 points; the three most common alleles
+   (C*04:01, B*51:01, C*06:02) -> from 80.9% down to 55.6%; six alleles
+   -> 34.3%.
+   -> This turns the complaint into a SPECIFICATION: which alleles a benchmark
+      needs to add two-class epitopes for.
 
-Sinir: "degerlendirilebilir yapmak" demek o alel icin en az bir epitopta hem
-pozitif hem negatif TCR bulunmasi demek; model performansinin IYI olacagini
-soylemez (bkz. EVAL_HLA_POPULATION_COVERAGE.md §1 notu).
+Limit: "making an allele evaluable" means finding both a positive and a
+negative TCR on at least one epitope for that allele; it says nothing about the
+model's performance being GOOD (see the note in EVAL_HLA_POPULATION_COVERAGE.md
+section 1).
 """
 from __future__ import annotations
 import argparse, collections, json, os, random, sys
@@ -35,7 +39,8 @@ from hla_population_coverage import (  # noqa: E402
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, default=10700, help="frekans tablosunun kisi sayisi")
+    ap.add_argument("--n", type=int, default=10700,
+                    help="number of people behind the frequency table")
     ap.add_argument("--sims", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=17)
     ap.add_argument("--json")
@@ -47,9 +52,9 @@ def main() -> int:
         union.update(evaluable_alleles(path, strict=True))
     lack = [x for x in freq if union.get(x, 0) == 0]
     base = hw_carrier(lack, freq)
-    print(f"TEMEL: olculemez {len(lack)}/{len(freq)} alel -> tasiyici nufus %{base*100:.1f}\n")
+    print(f"BASELINE: {len(lack)}/{len(freq)} alleles unmeasurable -> carrier population {base*100:.1f}%\n")
 
-    # 1) binom yeniden ornekleme (2N kromozom)
+    # 1) binomial resampling (2N chromosomes)
     rng = random.Random(a.seed)
     chrom = 2 * a.n
     sims = []
@@ -60,9 +65,9 @@ def main() -> int:
         sims.append(hw_carrier(lack, f2))
     sims.sort()
     lo, med, hi = sims[int(.025 * a.sims)], sims[a.sims // 2], sims[int(.975 * a.sims)]
-    print(f"1) ORNEKLEME BELIRSIZLIGI (N={a.n}, {chrom} kromozom, {a.sims} simulasyon)")
-    print(f"   %2.5 = %{lo*100:.1f}   medyan = %{med*100:.1f}   %97.5 = %{hi*100:.1f}")
-    print(f"   -> %95 aralik genisligi {100*(hi-lo):.1f} puan\n")
+    print(f"1) SAMPLING UNCERTAINTY (N={a.n}, {chrom} chromosomes, {a.sims} simulations)")
+    print(f"   2.5% = {lo*100:.1f}%   median = {med*100:.1f}%   97.5% = {hi*100:.1f}%")
+    print(f"   -> 95% interval width {100*(hi-lo):.1f} points\n")
 
     # 2) leave-one-out
     rows = []
@@ -70,19 +75,19 @@ def main() -> int:
         new = hw_carrier([z for z in lack if z != x], freq)
         rows.append({"allele": x, "freq": freq[x], "carrier_after": round(new, 4),
                      "gain_points": round((base - new) * 100, 1)})
-    print("2) BIR ALELI DEGERLENDIRILEBILIR YAPMAK NE KAZANDIRIR")
-    print(f"   {'alel':16s}{'TR frek':>9s}{'yeni %':>9s}{'kazanc':>9s}")
+    print("2) WHAT MAKING ONE ALLELE EVALUABLE BUYS")
+    print(f"   {'allele':16s}{'TR freq':>9s}{'new %':>9s}{'gain':>9s}")
     for r in rows:
         print(f"   {r['allele']:16s}{r['freq']:9.4f}{r['carrier_after']*100:9.1f}{r['gain_points']:9.1f}")
 
-    # 3) kumulatif
+    # 3) cumulative
     order = [r["allele"] for r in rows]
     cum = []
-    print("\n3) KUMULATIF (en yaygin k olculemez aleli duzeltmek)")
+    print("\n3) CUMULATIVE (fixing the k most common unmeasurable alleles)")
     for k in range(len(order) + 1):
         c = hw_carrier(order[k:], freq)
         cum.append({"k": k, "remaining": len(order) - k, "carrier": round(c, 4)})
-        print(f"   k={k:2d}  kalan olculemez={len(order)-k:2d}  tasiyici nufus %{c*100:.1f}")
+        print(f"   k={k:2d}  unmeasurable left={len(order)-k:2d}  carrier population {c*100:.1f}%")
 
     if a.json:
         with open(a.json, "w", encoding="utf-8") as fh:

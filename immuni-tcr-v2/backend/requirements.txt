@@ -15,10 +15,10 @@ streamlit>=1.30.0
 huggingface_hub>=0.20.0
 sceptr>=1.2.0
 tidytcells>=2.0.0
-TumorDecon>=1.1.1  # scripts/precompute_tme_reference.py — CIBERSORT/LM22, serve.py'nin çalışma-zamanı bağımlılığı DEĞİL (sadece offline precompute script'i kullanır)
-mhcflurry>=2.2.1  # scripts/build_gbm_neoantigen_candidates.py — Class I bağlanma tahmini, aynı şekilde sadece offline script (model ağırlıkları: `python -m mhcflurry.downloads fetch`)
-pepsickle>=0.1.3  # scripts/build_gbm_processing_reference.py — proteazomal kesim tahmini (OHSU), sadece offline script
-lifelines>=0.30.3  # scripts/build_gbm_survival_context_reference.py — Kaplan-Meier sağkalım analizi, sadece offline script
-python-multipart>=0.0.9  # serve.py::POST /patient-tme — GERÇEK çalışma-zamanı bağımlılığı (dosya yükleme), diğerleri gibi offline değil
-h5py>=3.16.0  # scripts/build_gbm_spatial_immune_reference.py — 10x Visium h5 matrix okuma, sadece offline script
+TumorDecon>=1.1.1  # scripts/precompute_tme_reference.py -- CIBERSORT/LM22; NOT a runtime dependency of serve.py (only the offline precompute script uses it)
+mhcflurry>=2.2.1  # scripts/build_gbm_neoantigen_candidates.py -- class I binding prediction; likewise offline-script only (model weights: `python -m mhcflurry.downloads fetch`)
+pepsickle>=0.1.3  # scripts/build_gbm_processing_reference.py -- proteasomal cleavage prediction (OHSU); offline script only
+lifelines>=0.30.3  # scripts/build_gbm_survival_context_reference.py -- Kaplan-Meier survival analysis; offline script only
+python-multipart>=0.0.9  # serve.py::POST /patient-tme -- a REAL runtime dependency (file upload), unlike the offline-only ones above
+h5py>=3.16.0  # scripts/build_gbm_spatial_immune_reference.py -- reads 10x Visium h5 matrices; offline script only
 

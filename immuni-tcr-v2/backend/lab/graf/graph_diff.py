@@ -1,29 +1,29 @@
 """
-GRAPH_DIFF.PY — Graph Yapısal Hash ve Diff Aracı
+GRAPH_DIFF.PY -- structural graph hash and diff tool
 ================================================================
-AMAÇ:
-"Model versioning artık code diff değil graph diff" ilkesi: mimariler
-config'teki node graph'ı olduğu için, iki sürüm arasındaki mimari farkı
-görmek için Python dosyalarını diff'lemeye gerek yoktur — `compile_graph()`
-çıktısı olan `GraphIR`'lar doğrudan karşılaştırılır.
+PURPOSE:
+The principle is "model versioning is a graph diff, not a code diff".
+Because an architecture is the node graph in the config, seeing what
+changed between two versions does not mean diffing Python files: the
+`GraphIR` objects that `compile_graph()` returns are compared directly.
 
-SAĞLANANLAR:
-- `graph_stable_hash(model_cfg) -> str`: `GraphIR`'ın node sırasından ve
-  YAML anahtar sıralamasından bağımsız, deterministik sha256 imzası.
-  `src/orchestrator/dag.py::DAGGraph.stable_hash()` ile aynı yaklaşım, model
-  graph'ına uygulanmış hali.
-- `diff_graphs(cfg_a, cfg_b) -> list[str]`: iki `model:` bloğu arasındaki
-  node/params/inputs/lr_group/weight_share/output/lr_groups farklarını
-  Türkçe insan-okunur satırlar olarak döner.
-- `trace_signature(trace) -> str`: `GraphModel.get_trace()` çıktısının
-  (node_id, input_hash, output_shape) üçlülerinden — `runtime_ms` hariç,
-  zira o non-deterministik — sha256 imzası. "Golden trace" regresyon
-  testlerinde kullanılır: aynı graph + aynı seed + aynı batch -> aynı imza.
+WHAT THIS PROVIDES:
+- `graph_stable_hash(model_cfg) -> str`: a deterministic sha256 signature
+  of the `GraphIR`, independent of node order and of YAML key order. Same
+  approach as `src/orchestrator/dag.py::DAGGraph.stable_hash()`, applied to
+  the model graph.
+- `diff_graphs(cfg_a, cfg_b) -> list[str]`: the node / params / inputs /
+  lr_group / weight_share / output / lr_groups differences between two
+  `model:` blocks, as human-readable lines.
+- `trace_signature(trace) -> str`: a sha256 signature over the (node_id,
+  input_hash, output_shape) triples of `GraphModel.get_trace()`, excluding
+  `runtime_ms` because that is non-deterministic. Used in "golden trace"
+  regression tests: same graph + same seed + same batch -> same signature.
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Models
-- Kullanır: lab.graf.graph_compiler.compile_graph
-- Kullanılır by: scripts/graph_diff.py
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
+- Layer: Core Models
+- Uses: lab.graf.graph_compiler.compile_graph
+- Used by: scripts/graph_diff.py
 ================================================================
 """
 from __future__ import annotations
@@ -48,7 +48,7 @@ def _node_signature(n: NodeSpec) -> tuple:
 
 
 def graph_stable_hash(model_cfg: dict) -> str:
-    """Node sırasından/YAML anahtar sıralamasından bağımsız deterministik imza."""
+    """Deterministic signature, independent of node order and YAML key order."""
     ir = compile_graph(model_cfg)
 
     node_sigs = sorted(_node_signature(n) for n in ir.nodes)
@@ -61,10 +61,10 @@ def graph_stable_hash(model_cfg: dict) -> str:
 
 
 def trace_signature(trace: list[dict]) -> str:
-    """`GraphModel.get_trace()` çıktısının deterministik imzası (golden trace testleri için).
+    """Deterministic signature of `GraphModel.get_trace()`, for golden-trace tests.
 
-    `runtime_ms` hariç tutulur (wall-clock, non-deterministik). Aynı graph +
-    aynı ağırlıklar (seed) + aynı batch -> aynı imza.
+    `runtime_ms` is excluded (wall clock, non-deterministic). Same graph +
+    same weights (seed) + same batch -> same signature.
     """
     sig = [(rec["node_id"], rec["input_hash"], rec["output_shape"]) for rec in trace]
     serialised = json.dumps(sig, sort_keys=True, default=str)
@@ -72,7 +72,7 @@ def trace_signature(trace: list[dict]) -> str:
 
 
 def diff_graphs(cfg_a: dict, cfg_b: dict) -> list[str]:
-    """İki `model:` bloğunun `GraphIR`'ları arasındaki farkları Türkçe satırlar olarak döner."""
+    """Return the differences between two `model:` blocks' `GraphIR`s as readable lines."""
     ir_a = compile_graph(cfg_a)
     ir_b = compile_graph(cfg_b)
 
@@ -83,17 +83,17 @@ def diff_graphs(cfg_a: dict, cfg_b: dict) -> list[str]:
 
     for node_id in sorted(ids_b - ids_a):
         n = ir_b.node_map[node_id]
-        lines.append(f"+ node eklendi: {node_id} (type={n.type})")
+        lines.append(f"+ node added: {node_id} (type={n.type})")
 
     for node_id in sorted(ids_a - ids_b):
         n = ir_a.node_map[node_id]
-        lines.append(f"- node silindi: {node_id} (type={n.type})")
+        lines.append(f"- node removed: {node_id} (type={n.type})")
 
     for node_id in sorted(ids_a & ids_b):
         na, nb = ir_a.node_map[node_id], ir_b.node_map[node_id]
 
         if na.type != nb.type:
-            lines.append(f"~ node tipi değişti: {node_id}: {na.type} -> {nb.type}")
+            lines.append(f"~ node type changed: {node_id}: {na.type} -> {nb.type}")
             continue
 
         for key in sorted(set(na.params) | set(nb.params)):
@@ -120,10 +120,10 @@ def diff_graphs(cfg_a: dict, cfg_b: dict) -> list[str]:
     for group in sorted(set(ir_a.lr_groups) | set(ir_b.lr_groups)):
         ga, gb = ir_a.lr_groups.get(group), ir_b.lr_groups.get(group)
         if ga is None:
-            lines.append(f"+ lr_groups eklendi: {group}")
+            lines.append(f"+ lr_groups added: {group}")
             continue
         if gb is None:
-            lines.append(f"- lr_groups silindi: {group}")
+            lines.append(f"- lr_groups removed: {group}")
             continue
         for field in ("lr", "weight_decay"):
             va, vb = ga.get(field), gb.get(field)
@@ -134,6 +134,6 @@ def diff_graphs(cfg_a: dict, cfg_b: dict) -> list[str]:
         lines.append(f"~ hidden_dim: {ir_a.hidden_dim} -> {ir_b.hidden_dim}")
 
     if not lines:
-        return ["Graphlar yapısal olarak özdeş (graph_hash eşleşiyor)."]
+        return ["The graphs are structurally identical (graph_hash matches)."]
 
     return lines

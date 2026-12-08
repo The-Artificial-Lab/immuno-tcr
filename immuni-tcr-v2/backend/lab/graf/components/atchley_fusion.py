@@ -1,26 +1,27 @@
 """
-ATCHLEY_FUSION.PY — Genel Atchley Füzyon Bileşeni
+ATCHLEY_FUSION.PY -- generic Atchley fusion component
 ================================================================
-AMAÇ:
-ESM-2 hidden state'lerini Atchley fizikokimyasal faktörleriyle
-("gated additive fusion") zenginleştirir:
+PURPOSE:
+Enriches ESM-2 hidden states with Atchley physicochemical factors
+("gated additive fusion"):
 
     fused = hidden + alpha * proj(atchley)
-    [opsiyonel] fused = dropout(fused)
-    [opsiyonel] fused = LayerNorm(fused)
+    [optional] fused = dropout(fused)
+    [optional] fused = LayerNorm(fused)
 
-Eski `model_d.py::AtchleyFusion` ve `model_e.py::_AtchleyFusion` aynı
-ailenin iki farklı parametrelendirmesidir — bu bileşen ikisini de kapsar:
+The earlier `model_d.py::AtchleyFusion` and `model_e.py::_AtchleyFusion`
+are two parameterisations of the same family, and this component covers
+both:
 
-- Model D davranışı: alpha_init=0.1, proj_bias=true, proj_activation=gelu,
+- Model D behaviour: alpha_init=0.1, proj_bias=true, proj_activation=gelu,
   proj_dropout=true, post_norm=false, post_dropout=false
-- Model E davranışı: alpha_init=0.3, proj_bias=false, proj_activation=none,
+- Model E behaviour: alpha_init=0.3, proj_bias=false, proj_activation=none,
   proj_dropout=false, post_norm=true, post_dropout=true
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Models / Components
-- Kullanır: torch, torch.nn
-- Kullanılır by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
+- Layer: Core Models / Components
+- Uses: torch, torch.nn
+- Used by: lab.graf.graph (GraphModel, COMPONENT_REGISTRY)
 ================================================================
 """
 import torch
@@ -28,7 +29,7 @@ import torch.nn as nn
 
 
 class AtchleyFusion(nn.Module):
-    """ESM hidden state + Atchley projeksiyonu additive (gated) füzyon."""
+    """Additive (gated) fusion of ESM hidden states and an Atchley projection."""
 
     INPUT_SPEC = {"hidden": "(B,L,D)", "atchley": "(B,L,5)"}
     OUTPUT_SPEC = {"out": "(B,L,D)"}
@@ -49,7 +50,7 @@ class AtchleyFusion(nn.Module):
         if proj_activation == "gelu":
             layers.append(nn.GELU())
         elif proj_activation not in (None, "none"):
-            raise ValueError(f"Bilinmeyen proj_activation: '{proj_activation}'")
+            raise ValueError(f"Unknown proj_activation: '{proj_activation}'")
         if proj_dropout:
             layers.append(nn.Dropout(dropout))
         self.proj = nn.Sequential(*layers)

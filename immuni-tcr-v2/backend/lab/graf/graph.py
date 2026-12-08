@@ -1,41 +1,43 @@
 """
-GRAPH.PY — Config-Driven Model Graph Çalıştırıcısı (GraphModel)
+GRAPH.PY -- config-driven model graph runner (GraphModel)
 ================================================================
-AMAÇ:
-`graph_compiler.compile_graph()`'dan gelen doğrulanmış `GraphIR`'ı, gerçek
-`nn.Module` bileşenlerinden kurar ve `forward(batch)` çağrısında topolojik
-sırada çalıştırır. Çıkış sözleşmesi sabittir:
+PURPOSE:
+Builds the validated `GraphIR` coming from
+`graph_compiler.compile_graph()` out of real `nn.Module` components and
+runs it in topological order on every `forward(batch)` call. The output
+contract is fixed:
 
     forward(batch) -> {"binding_logit": Tensor, "safety_logit": Tensor | None}
 
-TEMEL SORUMLULUKLAR:
-- `weight_share` anahtarına göre tekil modül örnekleri kurar (örn. paylaşımlı
-  ESM-2 encoder — `esm_cdr3b`/`esm_epitope` aynı örneği paylaşır).
-- `inputs` referanslarını (`"batch.<alan>"` / `"<node_id>"` /
-  `"<node_id>.<çıktı>"` veya bunların listesi) `_resolve()` ile çözer.
-- **Execution log standardı**: `forward(batch, trace=True)` her node için
-  `{"node_id", "input_hash", "output_shape", "runtime_ms"}` kayıtlarını
-  `self.last_trace`'e yazar (`get_trace()` ile okunur).
+RESPONSIBILITIES:
+- Instantiate modules once per `weight_share` key (e.g. a shared ESM-2
+  encoder, where `esm_cdr3b`/`esm_epitope` share one instance).
+- Resolve `inputs` references through `_resolve()`: `"batch.<field>"`,
+  `"<node_id>"`, `"<node_id>.<output>"`, or a list of these.
+- **Execution log standard**: `forward(batch, trace=True)` writes a
+  `{"node_id", "input_hash", "output_shape", "runtime_ms"}` record per node
+  into `self.last_trace`, readable through `get_trace()`.
 - **Runtime fallback validator**: `forward(batch, validate_runtime=True)`
-  her node çıktısı için NaN/Inf, shape-sanity (OUTPUT_SPEC'e göre) ve
-  attention-mask tutarlılık kontrolleri yapar. Her iki bayrak da varsayılan
-  `False` — eğitim yolunda ek maliyet sıfırdır.
-- **Strict/Flex mode** (`mode="strict"|"flex"`, `__init__`'te veya
-  `model_cfg["mode"]` ile): `strict` (varsayılan, CI/training start) modda
-  hem `compile_graph` hem de runtime validator ihlallerde
-  `GraphValidationError`/`GraphRuntimeError` fırlatır. `flex` (research)
-  modda aynı ihlaller `logger.warning` ile bildirilir, çalışma durmaz —
-  henüz boyutları netleşmemiş yeni node kombinasyonlarını denerken
-  kullanılır. Yapısal hatalar (bilinmeyen tip, döngü, eksik/fazla input)
-  her iki modda da hard error'dır.
-- `get_param_groups()`: `lr_groups` config'i + per-node `lr_group`
-  etiketlerinden, `get_discriminative_optimizer`'ın beklediği
-  `{"params","lr","weight_decay","name"}` listesini üretir.
+  checks every node output for NaN/Inf, shape sanity (against OUTPUT_SPEC)
+  and attention-mask consistency. Both flags default to `False`, so the
+  training path pays nothing extra.
+- **Strict/flex mode** (`mode="strict"|"flex"`, set in `__init__` or via
+  `model_cfg["mode"]`): in `strict` mode (the default, used by CI and at
+  the start of training) both `compile_graph` and the runtime validator
+  raise `GraphValidationError`/`GraphRuntimeError` on a violation. In
+  `flex` (research) mode the same violations are reported through
+  `logger.warning` and execution continues, which is useful when trying
+  new node combinations whose shapes are not settled yet. Structural
+  errors -- unknown type, cycle, missing or surplus input -- are hard
+  errors in both modes.
+- `get_param_groups()`: builds the `{"params","lr","weight_decay","name"}`
+  list that `get_discriminative_optimizer` expects, from the `lr_groups`
+  config plus the per-node `lr_group` labels.
 
-MİMARİ KONUMU & BAĞIMLILIKLAR:
-- Katman: Core Models
-- Kullanır: lab.graf.graph_compiler, lab.graf.components, torch
-- Kullanılır by: lab.graf.factory (build_model), lab.pipelines.train/evaluate
+PLACE IN THE ARCHITECTURE & DEPENDENCIES:
+- Layer: Core Models
+- Uses: lab.graf.graph_compiler, lab.graf.components, torch
+- Used by: lab.graf.factory (build_model), lab.pipelines.train/evaluate
 ================================================================
 """
 from __future__ import annotations
@@ -52,8 +54,8 @@ from lab.graf.graph_compiler import NodeSpec, _parse_shape_spec, compile_graph
 
 logger = logging.getLogger(__name__)
 
-# Attention-mask girdisi -> karşılık geldiği hidden-state girdisi (L boyutu
-# tutarlılık kontrolü için).
+# Attention-mask input -> the hidden-state input it belongs to (used for the
+# L-dimension consistency check).
 _MASK_HIDDEN_PAIR = {
     "mask": "hidden",
     "cdr3b_mask": "cdr3b",
@@ -62,11 +64,11 @@ _MASK_HIDDEN_PAIR = {
 
 
 class GraphRuntimeError(Exception):
-    """`forward(..., validate_runtime=True)` sırasında tespit edilen hatalar."""
+    """Errors detected during `forward(..., validate_runtime=True)`."""
 
 
 class GraphModel(nn.Module):
-    """Config-driven, puzzle-gibi birleştirilmiş graph modeli."""
+    """Config-driven graph model, assembled from components like a puzzle."""
 
     def __init__(self, model_cfg: dict, mode: str | None = None):
         super().__init__()
@@ -86,7 +88,7 @@ class GraphModel(nn.Module):
 
         n_params = sum(p.numel() for p in self.parameters())
         logger.info(
-            "GraphModel hazır: %d node, %d benzersiz modül, hidden_dim=%d, mode=%s, params=%s",
+            "GraphModel ready: %d nodes, %d unique modules, hidden_dim=%d, mode=%s, params=%s",
             len(self.ir.nodes), len(modules), self.ir.hidden_dim, self.mode, f"{n_params:,}",
         )
 
@@ -96,9 +98,9 @@ class GraphModel(nn.Module):
 
     def _run_nodes(self, batch: dict, trace_log: list[dict] | None = None,
                     validate_runtime: bool = False) -> dict[str, dict[str, torch.Tensor]]:
-        """Tüm node'ları topolojik sırada çalıştırıp `ctx` (node_id -> çıktı dict)
-        döndürür. `forward()` ve `get_intermediate_embeddings()` tarafından ortak
-        kullanılır — node-çalıştırma mantığı tek yerde."""
+        """Run every node in topological order and return `ctx`
+        (node_id -> output dict). Shared by `forward()` and
+        `get_intermediate_embeddings()`, so node execution lives in one place."""
         ctx: dict[str, dict[str, torch.Tensor]] = {}
 
         for node in self.ir.nodes:
@@ -137,19 +139,19 @@ class GraphModel(nn.Module):
         }
 
     def get_intermediate_embeddings(self, batch: dict, node_ids: list[str] | None = None) -> dict[str, torch.Tensor]:
-        """Ara katman (node) çıktılarını (embedding'leri) döndürür — t-SNE/UMAP
-        gibi teşhis/görselleştirme analizleri için. `forward()`'dan farklı olarak
-        sadece `ir.output` haritasındaki nihai çıktıları değil, İSTENEN herhangi
-        bir node'un çıktısını verir.
+        """Return intermediate node outputs (embeddings), for diagnostics and
+        visualisation such as t-SNE or UMAP. Unlike `forward()`, this returns
+        the output of ANY requested node, not just the final outputs in the
+        `ir.output` map.
 
         Args:
-            batch: forward() ile aynı formatta girdi batch'i.
-            node_ids: Döndürülecek node id'lerinin listesi. None ise TÜM node'ların
-                çıktıları döndürülür.
+            batch: an input batch in the same format as forward().
+            node_ids: the node ids to return. If None, every node's output is
+                returned.
 
         Returns:
-            {node_id: Tensor} — çok-çıktılı node'lar için (birden fazla `outputs`
-            alanı varsa) `node_id` yerine `node_id.output_field` anahtarı kullanılır.
+            {node_id: Tensor}. For multi-output nodes (more than one `outputs`
+            field) the key is `node_id.output_field` instead of `node_id`.
         """
         with torch.no_grad():
             ctx = self._run_nodes(batch)
@@ -192,7 +194,7 @@ class GraphModel(nn.Module):
 
     @staticmethod
     def _input_hash(value):
-        """Düşük maliyetli içerik imzası — reprodüksiyon/regresyon karşılaştırması için."""
+        """Cheap content signature, for reproduction and regression comparisons."""
         if value is None:
             return None
         if isinstance(value, list):
@@ -222,7 +224,7 @@ class GraphModel(nn.Module):
         }
 
     def get_trace(self) -> list[dict]:
-        """Son `forward(..., trace=True veya validate_runtime=True)` çağrısının kaydı."""
+        """The record of the last `forward(..., trace=True or validate_runtime=True)` call."""
         return self.last_trace
 
     # ------------------------------------------------------------------
@@ -230,7 +232,7 @@ class GraphModel(nn.Module):
     # ------------------------------------------------------------------
 
     def _report_runtime(self, message: str) -> None:
-        """strict modda GraphRuntimeError fırlatır, flex modda uyarı loglar."""
+        """Raise GraphRuntimeError in strict mode; log a warning in flex mode."""
         if self.mode == "strict":
             raise GraphRuntimeError(message)
         logger.warning("[flex mode] %s", message)
@@ -243,7 +245,7 @@ class GraphModel(nn.Module):
             if not torch.is_tensor(tensor):
                 continue
             if torch.isnan(tensor).any() or torch.isinf(tensor).any():
-                self._report_runtime(f"Node '{node.id}' ({node.type}): çıktı '{out_field}' NaN/Inf üretti.")
+                self._report_runtime(f"Node '{node.id}' ({node.type}): output '{out_field}' produced NaN/Inf.")
                 continue
 
             spec = comp_cls.OUTPUT_SPEC.get(out_field)
@@ -252,20 +254,20 @@ class GraphModel(nn.Module):
             tokens = _parse_shape_spec(spec)
             if tensor.dim() != len(tokens):
                 self._report_runtime(
-                    f"Node '{node.id}' ({node.type}): çıktı '{out_field}' beklenen boyut sayısı="
-                    f"{len(tokens)}, gerçek={tensor.dim()} (shape={tuple(tensor.shape)})."
+                    f"Node '{node.id}' ({node.type}): output '{out_field}' expected "
+                    f"{len(tokens)} dimensions, got {tensor.dim()} (shape={tuple(tensor.shape)})."
                 )
                 continue
             for axis, tok in enumerate(tokens):
                 if tok == "D" and tensor.shape[axis] != hidden_dim:
                     self._report_runtime(
-                        f"Node '{node.id}' ({node.type}): çıktı '{out_field}' boyutu[{axis}]="
+                        f"Node '{node.id}' ({node.type}): output '{out_field}' dim[{axis}]="
                         f"{tensor.shape[axis]} != hidden_dim={hidden_dim}."
                     )
                 if tok.isdigit() and tensor.shape[axis] != int(tok):
                     self._report_runtime(
-                        f"Node '{node.id}' ({node.type}): çıktı '{out_field}' boyutu[{axis}]="
-                        f"{tensor.shape[axis]} != beklenen {tok}."
+                        f"Node '{node.id}' ({node.type}): output '{out_field}' dim[{axis}]="
+                        f"{tensor.shape[axis]} != expected {tok}."
                     )
 
         for arg, value in kwargs.items():
@@ -273,14 +275,14 @@ class GraphModel(nn.Module):
                 continue
             unique_vals = torch.unique(value)
             if not torch.all((unique_vals == 0) | (unique_vals == 1)):
-                self._report_runtime(f"Node '{node.id}' ({node.type}): girdi '{arg}' {{0,1}} dışında değer içeriyor.")
+                self._report_runtime(f"Node '{node.id}' ({node.type}): input '{arg}' contains values outside {{0,1}}.")
 
             hidden_arg = _MASK_HIDDEN_PAIR.get(arg)
             hidden = kwargs.get(hidden_arg) if hidden_arg else None
             if hidden is not None and torch.is_tensor(hidden) and value.shape[1] != hidden.shape[1]:
                 self._report_runtime(
-                    f"Node '{node.id}' ({node.type}): '{arg}' L boyutu ({value.shape[1]}) "
-                    f"'{hidden_arg}' L boyutu ({hidden.shape[1]}) ile uyuşmuyor."
+                    f"Node '{node.id}' ({node.type}): '{arg}' L dimension ({value.shape[1]}) "
+                    f"does not match '{hidden_arg}' L dimension ({hidden.shape[1]})."
                 )
 
     # ------------------------------------------------------------------
@@ -288,12 +290,13 @@ class GraphModel(nn.Module):
     # ------------------------------------------------------------------
 
     def get_param_groups(self) -> list[dict]:
-        """`lr_groups` config'i + per-node `lr_group` etiketlerinden parametre grupları üretir.
+        """Build parameter groups from the `lr_groups` config plus the per-node
+        `lr_group` labels.
 
-        `node.lr_group_overrides` verilmişse (isim alt-dizgisi -> lr_group adı),
-        bir modülün İÇİNDEKİ belli parametreler ana `node.lr_group`'tan farklı
-        bir gruba yönlendirilebilir (örn. yeni eklenen küçük bir alt-modülün
-        çok daha yüksek/düşük bir LR ile öğrenmesi gerektiğinde)."""
+        If `node.lr_group_overrides` is given (name substring -> lr_group
+        name), specific parameters INSIDE a module can be routed to a group
+        other than the node's main `lr_group` -- for instance when a small
+        newly added sub-module should learn at a much higher or lower LR."""
         groups: dict[str, list[torch.nn.Parameter]] = {}
         seen_keys: set[str] = set()
 

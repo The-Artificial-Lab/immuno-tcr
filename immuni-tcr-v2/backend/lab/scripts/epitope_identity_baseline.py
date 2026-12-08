@@ -1,41 +1,44 @@
 #!/usr/bin/env python3
-"""Epitop kimliği tek başına etiketi ne kadar tahmin ediyor? (TCR'ı yok sayarak)
+"""How well does epitope identity alone predict the label, ignoring the TCR?
 
-Kullanım:
+Usage:
     python lab/scripts/epitope_identity_baseline.py \
         --train YOL/train.csv --test YOL/test01.csv [YOL/test02.csv ...] \
-        [--epitope-col epitope] [--label-col binder] [--json cikti.json]
+        [--epitope-col epitope] [--label-col binder] [--json out.json]
 
-Ne yapıyor
+What it does
 ----------
-İki baseline hesaplar, ikisi de **CDR3β'ya hiç bakmaz**:
+It computes two baselines, neither of which ever looks at the CDR3b:
 
-1. **ÖĞRENİLMİŞ** — epitop-başına pozitif oranı EĞİTİM dosyasından öğrenir,
-   test dosyasına uygular. Eğitimde görülmeyen epitop genel orana düşer.
-   Bu, gerçek bir modelin erişebileceği bilgidir → **savunulabilir iddia budur.**
+1. **LEARNED** -- the per-epitope positive rate is learned from the TRAINING
+   file and applied to the test file. An epitope unseen in training falls
+   back to the global rate. This is information a real model could reach,
+   so **this is the defensible claim.**
 
-2. **ORACLE** — oranları test dosyasının KENDİ etiketlerinden alır. Üst sınır;
-   öğrenilebilir değil. Yalnızca kanalın teorik kapasitesini gösterir.
+2. **ORACLE** -- the rates are taken from the test file's OWN labels. An
+   upper bound, not learnable; it shows only the channel's theoretical
+   capacity.
 
-İkisini ayırmak şart: epiTCR'ın 15 altkümesinde oracle 0.9801 verirken
-öğrenilmiş hâli 0.9363 veriyor — oracle 0.044 fazla söylüyor.
+Separating the two is essential: across epiTCR's 15 subsets the oracle
+gives 0.9801 while the learned version gives 0.9363, so the oracle
+overstates by 0.044.
 
-Neden önemli
+Why it matters
 ------------
-Bu baseline, raporlanan performansın ne kadarının **epitop bileşiminden**
-geldiğini söyler. Raporlanan skora yakınsa, o skor TCR–epitop tanımasının
-kanıtı değildir.
+This baseline says how much of a reported performance comes from **epitope
+composition**. If it is close to the reported score, that score is not
+evidence of TCR-epitope recognition.
 
 Pozitif kontrol
 ---------------
-Epitop-başına oranı dengelenmiş bir sette **tam 0.5000** vermelidir.
-NetTCR-2.0 (her epitopta 1:5): ölçülen **0.5000**. Yöntem her yerde yüksek
-sayı üretmiyor.
+On a set whose per-epitope rate is balanced it must give **exactly
+0.5000**. NetTCR-2.0 (1:5 at every epitope): measured **0.5000**. The
+method does not produce a high number everywhere.
 
-Önceki iş: LIT-PCBA denetimi (arXiv 2507.21404) aynı biçimi ilaç keşfinde
-kurdu — *"a trivial memorization-based baseline with no learnable parameters…
-match or exceed the reported performance"*. Katkı, TCR alanına taşımak ve
-öğrenilmiş/oracle ayrımını yapmak.
+Prior work: the LIT-PCBA audit (arXiv 2507.21404) set up the same form in
+drug discovery -- *"a trivial memorization-based baseline with no learnable
+parameters ... match or exceed the reported performance"*. Our contribution
+is carrying it into the TCR field and separating learned from oracle.
 """
 from __future__ import annotations
 import argparse, collections, csv, json, os, statistics, sys
@@ -61,7 +64,7 @@ def _read(path, ecol, lcol):
 def _rates(pairs):
     ep = collections.defaultdict(lambda: [0, 0])
     for e, y in pairs:
-        ep[e][y ^ 1] += 1          # [0]=pozitif, [1]=negatif
+        ep[e][y ^ 1] += 1          # [0]=positive, [1]=negative
     pos = sum(p for p, _ in ep.values())
     tot = sum(p + n for p, n in ep.values())
     return {e: p / (p + n) for e, (p, n) in ep.items()}, (pos / tot if tot else 0.5), ep
@@ -78,10 +81,10 @@ def main() -> int:
 
     tr = _read(a.train, a.epitope_col, a.label_col)
     learned, global_rate, ep_tr = _rates(tr)
-    print(f"EĞİTİM: {os.path.basename(a.train)} | {len(tr):,} satır | "
-          f"{len(ep_tr)} epitop | genel pozitif oranı {global_rate:.4f}")
-    print(f"\n{'dosya':14s}{'satır':>9s}{'epitop':>8s}{'train-ortak':>12s}"
-          f"{'ÖĞRENİLMİŞ':>12s}{'ORACLE':>9s}{'poz oranı':>11s}")
+    print(f"TRAIN: {os.path.basename(a.train)} | {len(tr):,} rows | "
+          f"{len(ep_tr)} epitopes | global positive rate {global_rate:.4f}")
+    print(f"\n{'file':14s}{'rows':>9s}{'epitope':>9s}{'train-shared':>14s}"
+          f"{'LEARNED':>12s}{'ORACLE':>9s}{'pos rate':>11s}")
     print("-" * 75)
     rows_out = []
     for path in a.test:
@@ -96,14 +99,14 @@ def main() -> int:
                          "learned_auroc": round(a_learn, 4),
                          "oracle_auroc": round(a_or, 4),
                          "positive_rate": round(pr, 4)})
-        print(f"{os.path.basename(path)[:13]:14s}{len(te):9d}{len(eps):8d}"
-              f"{len(eps & set(learned)):7d}/{len(eps):<4d}{a_learn:12.4f}{a_or:9.4f}{pr:11.4f}")
+        print(f"{os.path.basename(path)[:13]:14s}{len(te):9d}{len(eps):9d}"
+              f"{len(eps & set(learned)):8d}/{len(eps):<5d}{a_learn:12.4f}{a_or:9.4f}{pr:11.4f}")
     print("-" * 75)
     L = [r["learned_auroc"] for r in rows_out]
     O = [r["oracle_auroc"] for r in rows_out]
-    print(f"ÖĞRENİLMİŞ  ortalama {statistics.mean(L):.4f}  min {min(L):.4f}  max {max(L):.4f}")
-    print(f"ORACLE      ortalama {statistics.mean(O):.4f}  min {min(O):.4f}  max {max(O):.4f}")
-    print("\n⚠️ Savunulabilir sayı ÖĞRENİLMİŞ olandır. Oracle üst sınırdır.")
+    print(f"LEARNED  mean {statistics.mean(L):.4f}  min {min(L):.4f}  max {max(L):.4f}")
+    print(f"ORACLE   mean {statistics.mean(O):.4f}  min {min(O):.4f}  max {max(O):.4f}")
+    print("\nThe defensible number is the LEARNED one. The oracle is an upper bound.")
     if a.json:
         json.dump({"train": a.train, "global_rate": round(global_rate, 4),
                    "learned_mean": round(statistics.mean(L), 4),

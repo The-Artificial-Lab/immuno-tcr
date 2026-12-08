@@ -1,26 +1,26 @@
 [
  {
   "key": "annot",
-  "auroc_cv": 0.4875,
-  "null": 0.0211,
+  "auroc_cv": 0.4925,
+  "null": 0.0185,
   "separates": false
  },
  {
   "key": "v_gene",
   "auroc_cv": 1.0,
-  "null": 0.0164,
+  "null": 0.0181,
   "separates": true
  },
  {
   "key": "v_gene+j_gene",
   "auroc_cv": 0.9998,
-  "null": 0.0156,
+  "null": 0.019,
   "separates": true
  },
  {
-  "key": "len(CDR3b) [kontrol]",
-  "auroc_cv": 0.6076,
-  "null": 0.0255,
+  "key": "len(CDR3b) [control]",
+  "auroc_cv": 0.6151,
+  "null": 0.0221,
   "separates": true
  }
 ]

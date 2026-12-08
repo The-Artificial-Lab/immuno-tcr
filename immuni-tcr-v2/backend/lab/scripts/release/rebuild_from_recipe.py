@@ -1,29 +1,28 @@
 #!/usr/bin/env python3
-"""Tarifi + kendi indirdiginiz kaynak dosyalarini birlestirip seti geri kurar.
+"""Rebuilds the set by joining the recipe with source files you downloaded.
 
-Nicin bu betik var
-------------------
-Setin kaynaklari (VDJdb CC BY-NC-ND 4.0, MIRA/ImmuneCODE lisanssiz,
-McPAS-TCR lisanssiz) satir-duzeyi yeniden dagitima izin vermiyor, bu yuzden
-satirlar yayinlanmiyor. Yayinlanan sey tariftir: row_id + kaynak + etiket +
-kopya sayisi. Satirlarin kendisini siz, her kaynagin kendi sartlarini kabul
-edip indirdiginiz kopyadan getiriyorsunuz. Bilimsel olarak esdeger,
-hukuken guvenli.
+Why this script exists
+----------------------
+The sources of the set (VDJdb CC BY-NC-ND 4.0, MIRA/ImmuneCODE unlicensed,
+McPAS-TCR unlicensed) do not permit row-level redistribution, so the rows are
+not published. What is published is the recipe: row_id + source + label +
+copy count. The rows themselves you bring from the copy you downloaded after
+accepting each source's own terms. Scientifically equivalent, legally safe.
 
-Kullanim
---------
+Usage
+-----
     python lab/scripts/release/rebuild_from_recipe.py \
         --recipe annotation_balanced_v2_recipe.csv \
-        --source VDJdb=/yol/vdjdb.tsv \
-        --source MIRA=/yol/mira.csv \
-        --source mcpas=/yol/mcpas.csv \
+        --source VDJdb=/your/download/vdjdb.tsv \
+        --source MIRA=/your/download/mira.csv \
+        --source mcpas=/your/download/mcpas.csv \
         --out annotation_balanced_v2.csv
 
-Her --source icin kolon adlari otomatik bulunur; bulunamazsa
---map KAYNAK:cdr3b=KOLON,epitope=KOLON ile elle verilir. Eslesme orani
-ekrana basilir: tam yeniden-uretim icin 7826/7826 beklenir. Daha az
-eslesirse kaynagin suruму bizimkinden farkli demektir -- bu bir hata
-degil, raporlanacak bir olgudur, ve betik farki satir satir yazar.
+Column names are found automatically for each --source; when they are not,
+give them by hand with --map SOURCE:cdr3b=COLUMN,epitope=COLUMN. The match
+rate is printed to the screen: a full reproduction means 7826/7826. Anything
+less means the source's version differs from ours -- this is not a bug but a
+fact to be reported, and the script writes out the difference row by row.
 """
 import argparse, csv, hashlib, sys, collections
 
@@ -69,9 +68,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--recipe", required=True)
     ap.add_argument("--source", action="append", default=[],
-                    help="KAYNAK=/yol/dosya.csv")
+                    help="SOURCE=/path/file.csv")
     ap.add_argument("--map", action="append", default=[],
-                    help="KAYNAK:cdr3b=KOLON,epitope=KOLON")
+                    help="SOURCE:cdr3b=COLUMN,epitope=COLUMN")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
@@ -87,7 +86,7 @@ def main():
     for r in recipe:
         want[r["row_id"]] += int(r["n"])
         meta[r["row_id"]] = r
-    print(f"tarif: {len(recipe)} grup, {sum(want.values())} satir bekleniyor")
+    print(f"recipe: {len(recipe)} groups, {sum(want.values())} rows expected")
 
     out_rows = []
     matched = collections.Counter()
@@ -101,10 +100,10 @@ def main():
             c3 = pick(header, "cdr3b", ov)
             ep = pick(header, "epitope", ov)
             if not c3 or not ep:
-                print(f"  HATA {name}: kolon bulunamadi (cdr3b={c3}, epitope={ep}). "
-                      f"Basliklar: {header[:12]}  -> --map kullanin")
+                print(f"  ERROR {name}: columns not found (cdr3b={c3}, epitope={ep}). "
+                      f"Headers: {header[:12]}  -> use --map")
                 return 1
-            print(f"  {name}: ayirici={delim!r} cdr3b={c3!r} epitope={ep!r}")
+            print(f"  {name}: delimiter={delim!r} cdr3b={c3!r} epitope={ep!r}")
             taken = collections.Counter()
             for row in rdr:
                 rid = row_id(name, row.get(c3), row.get(ep))
@@ -118,15 +117,15 @@ def main():
                     out["_pair_origin"] = m["pair_origin"]
                     out_rows.append(out)
             matched[name] = sum(taken.values())
-            print(f"     eslesen: {matched[name]}")
+            print(f"     matched: {matched[name]}")
 
     total_want = sum(want.values())
     got = sum(matched.values())
     pct = 100.0 * got / total_want if total_want else 0.0
-    print(f"\nSONUC: {got}/{total_want} satir ({pct:.2f}%)")
+    print(f"\nRESULT: {got}/{total_want} rows ({pct:.2f}%)")
     if got != total_want:
-        print("UYARI: tam eslesme yok. Kaynak surumunuz bizimkinden farkli olabilir.")
-        print("Bu bir kod hatasi degil; farki raporlayin ve olcumleri bu oranla birlikte verin.")
+        print("WARNING: not a full match. Your source version may differ from ours.")
+        print("This is not a code bug; report the difference and give your measurements along with this rate.")
 
     if out_rows:
         keys = sorted({k for r in out_rows for k in r})
@@ -134,7 +133,7 @@ def main():
             w = csv.DictWriter(fh, fieldnames=keys)
             w.writeheader()
             w.writerows(out_rows)
-        print(f"yazildi: {a.out}")
+        print(f"written: {a.out}")
     return 0 if got == total_want else 1
 
 

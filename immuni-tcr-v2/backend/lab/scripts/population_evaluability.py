@@ -1,36 +1,37 @@
 #!/usr/bin/env python3
-"""Dünyanın hangi popülasyonu için TCR–epitop benchmark'larında
-değerlendirilebilir veri yok?
+"""Which of the world's populations have no evaluable data in the TCR-epitope
+benchmarks?
 
-Kullanım:
+Usage:
     python lab/scripts/population_evaluability.py \
-        --iedb-pickle YOL/population_genotype_map.p \
+        --iedb-pickle PATH/population_genotype_map.p \
         --bench data/benchmarks/held_out_v1.csv:hla \
-                YOL/epitcr/test01.csv:HLA ... \
-        [--json cikti.json] [--top 30]
+                PATH/epitcr/test01.csv:HLA ... \
+        [--json out.json] [--top 30]
 
-Yöntem
+Method
 ------
-1. **Değerlendirilebilir alel kümesi:** bir alel, herhangi bir benchmark'ta
-   `>=1 pozitif VE >=1 negatif` taşıyan bir epitopta görünüyorsa
-   "değerlendirilebilir"dir. Tek sınıflı epitopta AUROC tanımsızdır.
-2. **Popülasyon frekansları:** IEDB Population Coverage aracının resmi
-   veri dosyası (239 popülasyon, HLA sınıf I). Pickle **kısıtlı
-   yükleyiciyle** açılır — yalnızca `collections.OrderedDict` kabul edilir.
-3. **Nüfus karşılığı:** Hardy-Weinberg taşıyıcı frekansı,
-   `P(en az bir kopya) = 1 - prod_i (1-f_i)^2`.
+1. **Evaluable allele set:** an allele is "evaluable" if it appears, in any
+   benchmark, on an epitope carrying `>=1 positive AND >=1 negative`. AUROC is
+   undefined for a single-class epitope.
+2. **Population frequencies:** the official data file of the IEDB Population
+   Coverage tool (239 populations, HLA class I). The pickle is opened with a
+   **restricted loader** -- only `collections.OrderedDict` is accepted.
+3. **Population share:** the Hardy-Weinberg carrier frequency,
+   `P(at least one copy) = 1 - prod_i (1-f_i)^2`.
 
-İddianın sınırı
----------------
-Çıktı "bu popülasyon için model kötü çalışıyor" DEMEZ. "Bu popülasyonun
-%X'i, performansın ölçülemediği en az bir alel taşıyor" der. Ölçülemezlik,
-ölçülmüş kötü performanstan farklı bir iddiadır.
+The limit of the claim
+----------------------
+The output does NOT say "the model performs badly for this population". It says
+"X% of this population carries at least one allele for which performance has
+never been measured". Unmeasurability is a different claim from measured poor
+performance.
 
-Önceki iş: HLAequity (Conev ve ark., iScience 2023, 10.1016/j.isci.2023.108613)
-bu zinciri pan-allel PEPTID-HLA tahmin edicileri için kurdu; o makalelerde
-TCR/CDR3/VDJdb hiç geçmiyor (grep=0). Yapısal fark: pan-allel tahmin ediciler
-pseudo-diziyle interpolasyon yapar, TCR-epitop modellerinin alel genelleme
-mekanizması YOKTUR — arıza yanlılık değil YOKLUK.
+Prior work: HLAequity (Conev et al., iScience 2023, 10.1016/j.isci.2023.108613)
+established this chain for pan-allele PEPTIDE-HLA predictors; those papers
+never mention TCR/CDR3/VDJdb (grep=0). The structural difference: pan-allele
+predictors interpolate through the pseudo-sequence, whereas TCR-epitope models
+have NO allele generalization mechanism -- the failure is not bias but ABSENCE.
 """
 from __future__ import annotations
 import argparse, collections, csv, json, os, pickle, re, sys
@@ -39,15 +40,15 @@ ALLELE_RE = re.compile(r"^(?:HLA-)?([ABC])\*?(\d{2,3}):(\d{2,3})")
 
 
 class _SafeUnpickler(pickle.Unpickler):
-    """Yalnızca OrderedDict; başka her sınıf reddedilir (kod çalıştırma riski)."""
+    """OrderedDict only; every other class is rejected (code execution risk)."""
     def find_class(self, module, name):
         if (module, name) == ("collections", "OrderedDict"):
             return collections.OrderedDict
-        raise pickle.UnpicklingError(f"REDDEDILDI: {module}.{name}")
+        raise pickle.UnpicklingError(f"REJECTED: {module}.{name}")
 
 
 def norm_allele(v) -> str | None:
-    """`A*02:01:01:01`, `HLA-A*02:01`, `A0201` → `HLA-A*02:01` (iki alan)."""
+    """`A*02:01:01:01`, `HLA-A*02:01`, `A0201` -> `HLA-A*02:01` (two fields)."""
     s = str(v or "").strip()
     if not s or s.upper() == "UNKNOWN":
         return None
@@ -58,12 +59,12 @@ def norm_allele(v) -> str | None:
 
 
 def evaluable_alleles(spec: str) -> tuple[set[str], str]:
-    """`yol:hla_kolonu` → o benchmark'ta değerlendirilebilir alel kümesi."""
+    """`path:hla_column` -> the set of evaluable alleles in that benchmark."""
     path, _, col = spec.rpartition(":")
     rows = list(csv.DictReader(open(path, newline="", encoding="utf-8", errors="replace")))
     lab = next((c for c in ("label", "binder", "Label") if c in rows[0]), None)
     if lab is None or col not in rows[0]:
-        return set(), f"{os.path.basename(path)}: etiket veya '{col}' kolonu yok"
+        return set(), f"{os.path.basename(path)}: no label or '{col}' column"
     ep: dict = collections.defaultdict(lambda: {"p": 0, "n": 0, "al": set()})
     for r in rows:
         y = str(r[lab]).strip()
@@ -81,7 +82,7 @@ def evaluable_alleles(spec: str) -> tuple[set[str], str]:
     for d in ep.values():
         if d["p"] >= 1 and d["n"] >= 1:
             out |= d["al"]
-    return out, f"{os.path.basename(path)}: {len(out)} alel"
+    return out, f"{os.path.basename(path)}: {len(out)} alleles"
 
 
 def hw_carrier(alleles, freq: dict[str, float]) -> float:
@@ -94,18 +95,18 @@ def hw_carrier(alleles, freq: dict[str, float]) -> float:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--iedb-pickle", required=True)
-    ap.add_argument("--bench", nargs="+", required=True, help="yol:hla_kolonu")
+    ap.add_argument("--bench", nargs="+", required=True, help="path:hla_column")
     ap.add_argument("--json")
     ap.add_argument("--top", type=int, default=25)
     a = ap.parse_args()
 
     ok: set[str] = set()
-    print("=== Değerlendirilebilir alel kümesi ===")
+    print("=== Evaluable allele set ===")
     for spec in a.bench:
         s, msg = evaluable_alleles(spec)
         ok |= s
         print("  " + msg)
-    print(f"  BIRLESIM: {len(ok)} alel\n")
+    print(f"  UNION: {len(ok)} alleles\n")
 
     with open(a.iedb_pickle, "rb") as fh:
         data = _SafeUnpickler(fh).load()
@@ -129,19 +130,19 @@ def main() -> int:
                      "carrier_evaluable": round(hw_carrier(have, freq), 4)})
     rows.sort(key=lambda r: -r["carrier_unevaluable"])
 
-    print(f"=== {len(rows)} popülasyon · ölçülemeyen alel taşıyan nüfus oranı ===")
-    print(f"{'popülasyon':40s}{'alel':>6s}{'ölçülebilir':>12s}{'ÖLÇÜLEMEZ %':>13s}")
+    print(f"=== {len(rows)} populations - share carrying an unmeasurable allele ===")
+    print(f"{'population':40s}{'alleles':>7s}{'measurable':>11s}{'UNMEASURABLE %':>13s}")
     print("-" * 71)
     for r in rows[:a.top]:
-        print(f"{r['population'][:39]:40s}{r['n_alleles']:6d}{r['n_evaluable']:12d}"
+        print(f"{r['population'][:39]:40s}{r['n_alleles']:7d}{r['n_evaluable']:11d}"
               f"{100*r['carrier_unevaluable']:12.1f}%")
     print("-" * 71)
     vals = [r["carrier_unevaluable"] for r in rows]
     import statistics as st
-    print(f"ortalama {100*st.mean(vals):.1f}%  medyan {100*st.median(vals):.1f}%  "
+    print(f"mean {100*st.mean(vals):.1f}%  median {100*st.median(vals):.1f}%  "
           f"min {100*min(vals):.1f}%  max {100*max(vals):.1f}%")
     n95 = sum(1 for v in vals if v >= 0.95)
-    print(f"%95'in üzerinde olan popülasyon: {n95}/{len(rows)}")
+    print(f"populations above 95%: {n95}/{len(rows)}")
     if a.json:
         json.dump({"evaluable_alleles": sorted(ok), "populations": rows},
                   open(a.json, "w", encoding="utf-8"), indent=2, ensure_ascii=False)

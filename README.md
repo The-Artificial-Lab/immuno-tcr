@@ -1,7 +1,7 @@
-# ImmunO-TCR — audit, boundary conditions and release recipes
+# ImmunO-TCR -- audit, boundary conditions and release recipes
 
 This repository holds the code and the measurement outputs behind the
-ImmunO-TCR manuscript: an audit of TCR–epitope binding benchmarks, the
+ImmunO-TCR manuscript: an audit of TCR-epitope binding benchmarks, the
 boundary condition a benchmark has to meet before a reported AUROC means
 anything, and the recipes that let anyone rebuild our evaluation sets from
 the original sources.
@@ -12,13 +12,13 @@ earlier state of the project is carried over. The private development
 repository is not published.
 
 > Status: pre-submission. Numbers below are produced by the scripts in this
-> repository; see `paper/arac/veri/*.json` for the raw outputs they read.
+> repository; see `paper/tools/data/*.json` for the raw outputs they read.
 
 ## No row-level data is distributed here
 
 The three sources behind our evaluation sets (VDJdb, Adaptive MIRA /
 ImmuneCODE, McPAS-TCR) do not permit redistribution of derived row-level
-data — VDJdb's licence carries an ND clause, the other two declare no
+data -- VDJdb's licence carries an ND clause, the other two declare no
 licence at all. See `DATA_LICENSE.md` for the full chain, with the file and
 date each licence was read from.
 
@@ -26,13 +26,13 @@ So we publish a **recipe, not the data**:
 
 | In the recipe | Not in the recipe |
 |---|---|
-| `row_id` — first 16 hex of `sha256(source\|cdr3b\|epitope)` | CDR3β sequence |
-| `source` — source name | epitope sequence |
-| `label` — our label | HLA allele |
-| `pair_origin` — how a negative was constructed (ours) | V/J gene names |
-| `n` — group multiplicity | |
+| `row_id` -- first 16 hex of `sha256(source\|cdr3b\|epitope)` | CDR3b sequence |
+| `source` -- source name | epitope sequence |
+| `label` -- our label | HLA allele |
+| `pair_origin` -- how a negative was constructed (ours) | V/J gene names |
+| `n` -- group multiplicity | |
 
-`row_id` is one-way. To turn it back into rows you need the source itself —
+`row_id` is one-way. To turn it back into rows you need the source itself --
 which you already have once you have accepted its terms and downloaded it.
 
 Rebuild:
@@ -71,21 +71,21 @@ immuni-tcr-v2/backend/
     build_annotation_balanced_eval.py  build an annotation-balanced set
     score_checkpoint_on_csv.py      score a checkpoint (needs torch, see below)
     release/                make_recipe.py, rebuild_from_recipe.py
-    kampanya/               third-party benchmark normalisation and inspection
+    benchmarks/             third-party benchmark normalisation and inspection
   data/release/           the two recipe CSVs + their README
   lab/graf/, src/core/    model graph and feature code, only as needed by
                           score_checkpoint_on_csv.py
   configs/experiments/    the single production config (v4)
-paper/arac/
-  make_figures_v3.py      manuscript figures, from paper/arac/veri/*.json
-  check_figures.py        figure acceptance tests (FIGUR_STANDARDI.md §3)
-  veri/                   our own measurement outputs (no third-party rows)
+paper/tools/
+  make_figures_v3.py      manuscript figures, from paper/tools/data/*.json
+  check_figures.py        figure acceptance tests (FIGURE_STANDARD.md section 3)
+  data/                   our own measurement outputs (no third-party rows)
 ```
 
 ## Running the audits
 
 Everything in `lab/scripts/` other than `score_checkpoint_on_csv.py` is
-Python standard library only — no torch, no model, no GPU:
+Python standard library only -- no torch, no model, no GPU:
 
 ```bash
 cd immuni-tcr-v2/backend
@@ -101,15 +101,15 @@ Figures:
 
 ```bash
 pip install matplotlib numpy pandas scipy scikit-learn pillow
-python paper/arac/make_figures_v3.py --outdir figures/
-python paper/arac/check_figures.py
+python paper/tools/make_figures_v3.py --outdir figures/
+python paper/tools/check_figures.py
 ```
 
 ### The one heavy path
 
 `score_checkpoint_on_csv.py` scores a trained checkpoint on a CSV. It needs
 `torch`, `transformers`, the feature code under `src/core/`, the graph code
-under `lab/graf/`, and a checkpoint. Checkpoints are not in git — they are
+under `lab/graf/`, and a checkpoint. Checkpoints are not in git -- they are
 deposited separately (Zenodo record, DOI to be added here on publication).
 Install from `immuni-tcr-v2/backend/requirements.txt`.
 
@@ -118,11 +118,11 @@ model, so it is published even though the rest of the training stack is not.
 
 ## Licences
 
-- **Code** — MIT, see `LICENSE`.
-- **Our own measurement outputs** (`paper/arac/veri/*.json`, composition
-  tables, null bands) and **the recipes** — CC BY 4.0. They contain no
+- **Code** -- MIT, see `LICENSE`.
+- **Our own measurement outputs** (`paper/tools/data/*.json`, composition
+  tables, null bands) and **the recipes** -- CC BY 4.0. They contain no
   third-party rows.
-- **Source data** — not redistributed. `DATA_LICENSE.md` records the chain.
+- **Source data** -- not redistributed. `DATA_LICENSE.md` records the chain.
 
 ## Citation
 
@@ -131,6 +131,6 @@ available.
 
 ## A note on language
 
-The project's internal documents and script docstrings are in Turkish; the
-manuscript and this README are in English. Script `--help` output is
-Turkish in places. The command-line interfaces themselves are English.
+Everything in this repository is in English: code, comments, docstrings,
+command-line help and printed output. The project's internal development
+documents, which are not published here, are in Turkish.
