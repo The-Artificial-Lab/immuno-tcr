@@ -7,7 +7,10 @@ abstract: >-
   manuscript. No row-level third-party data is redistributed; see
   DATA_LICENSE.md.
 type: software
+version: 1.0.0
+date-released: "2026-12-09"
 license: MIT
+# After the first Zenodo release, add the CONCEPT DOI here as:  doi: "10.5281/zenodo.XXXXXXX"
 repository-code: "https://github.com/The-Artificial-Lab/immuno-tcr"
 authors:
   - family-names: Abdukodirov

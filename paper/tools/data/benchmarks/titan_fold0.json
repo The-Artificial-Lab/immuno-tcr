@@ -1,5 +1,5 @@
 {
-  "train": "/home/claude/kampanya/recon/PaccMann_TITAN/datasets/strict_split/fold0/train.csv",
+  "train": "external/PaccMann_TITAN/datasets/strict_split/fold0/train.csv",
   "global_rate": 0.5,
   "learned_mean": 0.5,
   "oracle_mean": 0.8136,

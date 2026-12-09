@@ -264,7 +264,7 @@
   "kind": "two-class"
  },
  {
-  "path": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/drost/processed_data/mutation.csv",
+  "path": "external/drost/processed_data/mutation.csv",
   "mapping": {
    "cdr3b": "CDR3_beta",
    "epitope": "Epitope",
@@ -352,7 +352,7 @@
   "kind": "two-class"
  },
  {
-  "path": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/drost/processed_data/mutation-mouse.csv",
+  "path": "external/drost/processed_data/mutation-mouse.csv",
   "mapping": {
    "cdr3b": "CDR3_beta",
    "epitope": "Epitope",
@@ -431,7 +431,7 @@
   "kind": "two-class"
  },
  {
-  "path": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/nettcr21/train.csv",
+  "path": "external/nettcr21/train.csv",
   "mapping": {
    "cdr3b": "B3",
    "epitope": "peptide",
@@ -510,7 +510,7 @@
   "kind": "two-class"
  },
  {
-  "path": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/nettcr22/IMMREP_test_all_peptides.csv",
+  "path": "external/nettcr22/IMMREP_test_all_peptides.csv",
   "mapping": {
    "cdr3b": "B3",
    "epitope": "peptide",
@@ -551,7 +551,7 @@
   "kind": "two-class"
  },
  {
-  "path": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/nettcr22/all_peptides_redundancy_reduced.csv",
+  "path": "external/nettcr22/all_peptides_redundancy_reduced.csv",
   "mapping": {
    "cdr3b": "B3",
    "epitope": "peptide",
@@ -601,7 +601,7 @@
   "kind": "two-class"
  },
  {
-  "path": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/teinet/test.csv",
+  "path": "external/teinet/test.csv",
   "mapping": {
    "cdr3b": "CDR3.beta",
    "epitope": "Epitope",
@@ -642,7 +642,7 @@
   "kind": "two-class"
  },
  {
-  "path": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/panpep/Example_majority.csv",
+  "path": "external/panpep/Example_majority.csv",
   "mapping": {
    "cdr3b": "CDR3",
    "epitope": "Peptide",
@@ -683,7 +683,7 @@
   "kind": "two-class"
  },
  {
-  "path": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/epitcr/train.csv",
+  "path": "external/epitcr/train.csv",
   "mapping": {
    "cdr3b": "CDR3b",
    "epitope": "epitope",
@@ -737,7 +737,7 @@
   "kind": "two-class"
  },
  {
-  "path": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/epitcr/test01.csv",
+  "path": "external/epitcr/test01.csv",
   "mapping": {
    "cdr3b": "CDR3b",
    "epitope": "epitope",
@@ -791,7 +791,7 @@
   "kind": "two-class"
  },
  {
-  "path": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/nettcr22/IMMREP_train_all_peptides.csv",
+  "path": "external/nettcr22/IMMREP_train_all_peptides.csv",
   "mapping": {
    "cdr3b": "B3",
    "epitope": "peptide",
@@ -832,7 +832,7 @@
   "kind": "two-class"
  },
  {
-  "path": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/nettcr/train_beta_90.csv",
+  "path": "external/nettcr/train_beta_90.csv",
   "mapping": {
    "cdr3b": "CDR3b",
    "epitope": "peptide",

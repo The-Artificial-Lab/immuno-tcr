@@ -1,5 +1,5 @@
 {
-  "train": "/tmp/claude-0/-home-user-immuno-tcr/c8181771-bfd8-54dc-801f-583e7a058965/scratchpad/dl/epitcr_nomhc/train.csv",
+  "train": "external/epitcr_nomhc/train.csv",
   "n_train": 321365,
   "n_epitope": 507,
   "n_single_class": 477,

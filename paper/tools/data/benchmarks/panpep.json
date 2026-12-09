@@ -1,5 +1,5 @@
 {
-  "train": "/home/claude/kampanya/recon/bm2-lab_PanPep/Data/majority_training_dataset.csv",
+  "train": "external/bm2-lab_PanPep/Data/majority_training_dataset.csv",
   "global_rate": 0.5,
   "learned_mean": 0.5,
   "oracle_mean": 0.5,

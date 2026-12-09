@@ -1,6 +1,6 @@
 [
   {
-    "path": "/home/claude/kampanya/norm/titan_tcrsplit_fold0_test.csv",
+    "path": "external/normalized/titan_tcrsplit_fold0_test.csv",
     "mapping": {
       "cdr3b": "cdr3b",
       "epitope": "epitope",
@@ -79,7 +79,7 @@
     "kind": "two-class"
   },
   {
-    "path": "/home/claude/kampanya/norm/titan_strictsplit_fold0_test.csv",
+    "path": "external/normalized/titan_strictsplit_fold0_test.csv",
     "mapping": {
       "cdr3b": "cdr3b",
       "epitope": "epitope",
@@ -158,7 +158,7 @@
     "kind": "two-class"
   },
   {
-    "path": "/home/claude/kampanya/norm/titan_full_data.csv",
+    "path": "external/normalized/titan_full_data.csv",
     "mapping": {
       "cdr3b": "cdr3b",
       "epitope": "epitope",
@@ -237,7 +237,7 @@
     "kind": "two-class"
   },
   {
-    "path": "/home/claude/kampanya/norm/panpep_majority_train.csv",
+    "path": "external/normalized/panpep_majority_train.csv",
     "mapping": {
       "cdr3b": "cdr3b",
       "epitope": "epitope",
@@ -316,7 +316,7 @@
     "kind": "two-class"
   },
   {
-    "path": "/home/claude/kampanya/norm/panpep_majority_test.csv",
+    "path": "external/normalized/panpep_majority_test.csv",
     "mapping": {
       "cdr3b": "cdr3b",
       "epitope": "epitope",

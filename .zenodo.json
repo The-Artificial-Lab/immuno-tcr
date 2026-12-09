@@ -1,0 +1,28 @@
+{
+  "upload_type": "software",
+  "title": "ImmunO-TCR: audit, boundary conditions and release recipes for TCR-epitope binding benchmarks",
+  "description": "<p>Audit scripts, hashed release recipes and figure tools behind the ImmunO-TCR manuscript.</p><p><strong>No row-level third-party data is redistributed from this deposit.</strong> The two evaluation sets are published as hashed <em>recipes</em>: each row carries a 16-hex prefix of <code>sha256(source|cdr3b|epitope)</code> plus source, label, pair origin and multiplicity. A user who already holds the original sources can rebuild the sets exactly with <code>lab/scripts/release/rebuild_from_recipe.py</code>; the lossless round trip was measured at 7,826/7,826 rows. Per-source terms, including the internal inconsistency in the VDJdb licence files and the sources that declare no licence at all, are documented in <code>DATA_LICENSE.md</code>.</p><p><strong>Licences.</strong> Zenodo records a single licence for a deposit; this one is MIT, which covers the software. Our own measurement outputs (the JSON files under <code>paper/tools/data/</code>, composition tables and null bands) and the hashed recipe tables are released under CC BY 4.0, as stated in <code>README.md</code> and <code>DATA_LICENSE.md</code>. Neither licence grants any right over a third-party dataset, none of which is contained in this deposit.</p><p>Model checkpoints are not part of this deposit.</p>",
+  "license": "mit",
+  "access_right": "open",
+  "creators": [
+    {
+      "name": "Abdukodirov, Abdullokh",
+      "affiliation": "Biruni University"
+    }
+  ],
+  "keywords": [
+    "TCR-epitope binding",
+    "benchmark auditing",
+    "data leakage",
+    "metadata shortcuts",
+    "reproducibility",
+    "immunoinformatics"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/The-Artificial-Lab/immuno-tcr",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

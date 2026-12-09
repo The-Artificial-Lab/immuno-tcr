@@ -1,6 +1,6 @@
 [
   {
-    "path": "/home/claude/kampanya/norm/attntap_vdjdb_test.csv",
+    "path": "external/normalized/attntap_vdjdb_test.csv",
     "mapping": {
       "cdr3b": "cdr3b",
       "epitope": "epitope",
@@ -41,7 +41,7 @@
     "kind": "two-class"
   },
   {
-    "path": "/home/claude/kampanya/norm/attntap_mcpas_test.csv",
+    "path": "external/normalized/attntap_mcpas_test.csv",
     "mapping": {
       "cdr3b": "cdr3b",
       "epitope": "epitope",
@@ -82,7 +82,7 @@
     "kind": "two-class"
   },
   {
-    "path": "/home/claude/kampanya/norm/dlptcr_trb_test.csv",
+    "path": "external/normalized/dlptcr_trb_test.csv",
     "mapping": {
       "cdr3b": "cdr3b",
       "epitope": "epitope",
@@ -145,7 +145,7 @@
     "kind": "two-class"
   },
   {
-    "path": "/home/claude/kampanya/norm/dlptcr_tra_test.csv",
+    "path": "external/normalized/dlptcr_tra_test.csv",
     "mapping": {
       "cdr3b": "cdr3b",
       "epitope": "epitope",
