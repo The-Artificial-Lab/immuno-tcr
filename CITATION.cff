@@ -8,7 +8,7 @@ abstract: >-
   DATA_LICENSE.md.
 type: software
 version: 1.0.0
-date-released: "2026-12-09"
+date-released: "2026-12-10"
 license: MIT
 doi: "10.5281/zenodo.25050512"
 repository-code: "https://github.com/The-Artificial-Lab/immuno-tcr"
