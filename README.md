@@ -129,9 +129,11 @@ model, so it is published even though the rest of the training stack is not.
 See `CITATION.cff`. The manuscript reference will be added here when it is
 available.
 
-Archived releases are deposited on Zenodo. Cite the **concept DOI**, which
-always resolves to the newest archived version; the DOI badge and identifier
-are added here once the first release is deposited.
+Archived releases are deposited on Zenodo. Cite the **concept DOI**,
+[10.5281/zenodo.25050512](https://doi.org/10.5281/zenodo.25050512), which
+always resolves to the newest archived version.
+
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25050512.svg)](https://doi.org/10.5281/zenodo.25050512)
 
 ## A note on language
 

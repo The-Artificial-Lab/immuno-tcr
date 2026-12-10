@@ -10,7 +10,7 @@ type: software
 version: 1.0.0
 date-released: "2026-12-09"
 license: MIT
-# After the first Zenodo release, add the CONCEPT DOI here as:  doi: "10.5281/zenodo.XXXXXXX"
+doi: "10.5281/zenodo.25050512"
 repository-code: "https://github.com/The-Artificial-Lab/immuno-tcr"
 authors:
   - family-names: Abdukodirov
