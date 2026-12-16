@@ -7,7 +7,7 @@ the date given, from the file given.
 | Source | Rows in `annotation_balanced_v2` | Share | Terms | Redistribution |
 |---|---:|---:|---|---|
 | **VDJdb** | 2,814 | 36.0% | **CC BY-NC-ND 4.0** -- root `LICENSE` of `antigenomics/vdjdb-db`, read 2026-12-05. The release bundle's own `LICENSE.txt` says CC BY-**ND** 4.0; the source is internally inconsistent, so we take the stricter reading. | No -- the ND clause forbids distributing a derivative, and a filtered/merged set is a derivative |
-| **MIRA** (Adaptive ImmuneCODE) | 3,236 | 41.3% | **No licence declared.** re3data record: access "restricted", restriction "registration", data-licence field "Copyrights" -> Terms of Use. The paper says only that the data were made freely available. | No -- with no declaration, copyright is reserved |
+| **MIRA** (Adaptive ImmuneCODE) | 3,236 | 41.3% | **No open licence declared; governed by Terms of Use.** General immuneACCESS Terms of Use (20 March 2023, read 2026-12-12): data are licensed "solely for personal, research-only use", while COVID-19 ImmuneCODE MIRA data are owned by Adaptive and governed by separate **IR Terms** (§4(a)) that take precedence in any conflict (§2(a)(ii)). Project page states "made freely available" subject to Terms of Use; re3data records access "restricted", restriction "registration", licence field "Copyrights". **The IR Terms text could not be read** (URL redirects to the main site). | No -- redistribution permission is not established (controlling IR Terms unread, and personal research-only clause applies) |
 | **McPAS-TCR** | 1,776 | 22.7% | **No licence declared**; citation requested. Neither permission nor prohibition is stated. | Unclear |
 
 `held_out_v1` is a wider mix: MIRA 8,838  /  Weber 2,000  /  PanPep 1,729  / 
@@ -19,10 +19,11 @@ for permission.
 
 Two caveats we record rather than hide:
 
-- Adaptive's Terms of Use page could not be read directly from our
-  environment (network policy, plus the page is JavaScript-rendered). The
-  MIRA row above rests on the re3data record and the paper's data-access
-  statement; the terms themselves were **not** verified.
+- Adaptive's general immuneACCESS Terms of Use (20 March 2023) were read in
+  full on 2026-12-12, but the governing COVID-19 IR Terms URL
+  (`immunerace.adaptivebiotech.com/data-terms-of-use`) redirects with HTTP 302 to
+  the main site and could not be read. Redistribution rights for ImmuneCODE MIRA
+  therefore remain unverified and we treat redistribution as prohibited.
 - Under either reading of the VDJdb licence (ND or NC-ND), our own use is
   permitted. It is only redistribution that is blocked.
 

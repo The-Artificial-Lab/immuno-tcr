@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Multi-dataset metadata-leakage table -- 8 channels, closed form plus empirical.
+"""Multi-dataset metadata-leakage table -- 8 channels, closed form plus empirical,
+with exact finite-sample tie-adjusted Mann-Whitney permutation SDs and joint
+Westfall-Young max-|z| family-wise error rate (FWER) bands.
 
 Usage:
-    python lab/scripts/leakage_table.py [PATH ...] [--json out.json] [--quiet-map]
+    python lab/scripts/leakage_table.py [PATH ...] [--json out.json] [--quiet-map] [--perm N]
 
 With no path given, the local sets are scanned. For an external dataset,
 pass its path as an argument (downloaded data is untrusted: each set stays
@@ -43,7 +45,7 @@ channels.
 """
 from __future__ import annotations
 
-import argparse, collections, csv, json, os, sys
+import argparse, collections, csv, json, math, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tcr_schema import (annotation_class, describe_mapping, is_real,  # noqa: E402
@@ -69,6 +71,90 @@ def auroc_midrank(pairs) -> float | None:
         run += cneg.get(v, 0)
     tot = sum(below[s] + cneg.get(s, 0) / 2 for s in pos)
     return tot / (len(pos) * len(neg))
+
+
+def auroc_null_sd(n_pos: int, n_neg: int, values) -> float:
+    """Exact finite-sample tie-adjusted Mann-Whitney permutation null SD."""
+    n = n_pos + n_neg
+    if n_pos <= 0 or n_neg <= 0 or n <= 1:
+        return 0.0
+    counts = collections.Counter(values)
+    tie_sum = sum(t * t * t - t for t in counts.values() if t > 1)
+    denom = n * n * n - n
+    if denom <= 0:
+        return 0.0
+    tie_factor = 1.0 - (tie_sum / denom)
+    if tie_factor <= 0.0:
+        return 0.0
+    var = ((n + 1.0) / (12.0 * n_pos * n_neg)) * tie_factor
+    return math.sqrt(var) if var > 0.0 else 0.0
+
+
+def null_bands_fwer(labels, channel_values: dict[str, list[float]],
+                    observed: dict[str, float], n_perm: int = 200,
+                    seed: int = 17) -> dict:
+    """Westfall-Young max-|z| family-wise null bands across active channels."""
+    import random as _r
+
+    n_pos = sum(1 for y in labels if y == 1)
+    n_neg = len(labels) - n_pos
+    sds = {c: auroc_null_sd(n_pos, n_neg, vals)
+           for c, vals in channel_values.items()}
+    active = [c for c, sd in sds.items() if sd > 0.0]
+
+    max_z_perm: list[float] = []
+    if active and n_perm > 0:
+        rng = _r.Random(seed)
+        ys = list(labels)
+        for _ in range(n_perm):
+            rng.shuffle(ys)
+            z_vals = []
+            for c in active:
+                a = auroc_midrank(list(zip(channel_values[c], ys)))
+                if a is not None:
+                    z_vals.append(abs(a - 0.5) / sds[c])
+            if z_vals:
+                max_z_perm.append(max(z_vals))
+
+    z_band = max(max_z_perm) if max_z_perm else 0.0
+    per_channel: dict[str, dict] = {}
+    any_above = False
+    for c in channel_values:
+        sd = sds[c]
+        if sd > 0.0:
+            obs_z = abs(observed[c] - 0.5) / sd
+            fwer_band = z_band * sd
+            if max_z_perm:
+                ge = sum(1 for m in max_z_perm if m >= obs_z)
+                fwer_p = (1 + ge) / (len(max_z_perm) + 1)
+                above = bool(obs_z > z_band)
+            else:
+                fwer_p = 1.0
+                above = False
+        else:
+            obs_z = 0.0
+            fwer_band = 0.0
+            fwer_p = 1.0
+            above = False
+        if above:
+            any_above = True
+        per_channel[c] = {
+            "null_sd": round(sd, 6),
+            "z_exact": round(obs_z, 4),
+            "fwer_null_band": round(fwer_band, 4),
+            "fwer_above_null": above,
+            "fwer_p": round(fwer_p, 6),
+        }
+
+    return {
+        "method": "westfall_young_max_abs_z",
+        "n_perm": n_perm,
+        "seed": seed,
+        "n_active_channels": len(active),
+        "max_z_band": round(z_band, 4),
+        "any_above_fwer": any_above,
+        "per_channel": per_channel,
+    }
 
 
 def null_band(labels, values, n_perm: int = 200, seed: int = 17) -> float:
@@ -149,7 +235,7 @@ def _rate_oracle(rows, key, pos_idx) -> dict | None:
             "construction_label": pure == len(tot)}
 
 
-def audit(path: str, show_map: bool = True) -> dict:
+def audit(path: str, show_map: bool = True, n_perm: int = NULL_PERM, seed: int = 17) -> dict:
     with open(path, newline="", encoding="utf-8", errors="replace") as fh:
         rd = csv.DictReader(fh)
         mapping, missing = map_columns(rd.fieldnames)
@@ -231,13 +317,23 @@ def audit(path: str, show_map: bool = True) -> dict:
             "closed_form": None}
         ch_values["len(CDR3b) [control]"] = [float(len(r["cdr3b"])) for r in rows]
 
-    # a PER-SET null band for every channel
+    # a PER-SET null band for every channel + family-wise Westfall-Young max-|z|
     ys = [r["_y"] for r in rows]
     for cname, vals in ch_values.items():
         if cname in ch and len(vals) == len(ys):
-            nb = null_band(ys, vals, n_perm=NULL_PERM)
+            nb = null_band(ys, vals, n_perm=n_perm, seed=seed)
             ch[cname]["null_band"] = round(nb, 4)
             ch[cname]["above_null"] = bool(abs(ch[cname]["empirical"] - 0.5) > nb)
+
+    fwer_vals = {
+        cname: vals for cname, vals in ch_values.items()
+        if cname in ch and len(vals) == len(ys) and not ch[cname].get("construction_label")
+    }
+    fwer_obs = {cname: ch[cname]["empirical"] for cname in fwer_vals}
+    fwer = null_bands_fwer(ys, fwer_vals, fwer_obs, n_perm=n_perm, seed=seed)
+    for cname, stats in fwer["per_channel"].items():
+        ch[cname].update(stats)
+    out["fwer"] = {k: v for k, v in fwer.items() if k != "per_channel"}
     return out
 
 
@@ -267,12 +363,13 @@ def main() -> int:
     ap.add_argument("paths", nargs="*")
     ap.add_argument("--json")
     ap.add_argument("--quiet-map", action="store_true")
+    ap.add_argument("--perm", type=int, default=NULL_PERM)
     a = ap.parse_args()
 
     results = []
     for p in collect(a.paths):
         try:
-            results.append(audit(p, show_map=not a.quiet_map))
+            results.append(audit(p, show_map=not a.quiet_map, n_perm=a.perm))
         except Exception as e:                                   # noqa: BLE001
             print(f"  !! {p}: {type(e).__name__}: {e}")
     if not a.quiet_map:

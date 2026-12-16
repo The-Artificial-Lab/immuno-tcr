@@ -6,7 +6,7 @@ abstract: >-
   behind the ImmunO-TCR manuscript. No row-level third-party data is
   redistributed; see DATA_LICENSE.md.
 type: software
-version: 1.1.0
+version: 1.2.0
 date-released: "2026-12-16"
 license: MIT
 doi: "10.5281/zenodo.25050512"
@@ -26,7 +26,7 @@ authors:
     affiliation: "Department of Molecular Biology and Genetics, Kadir Has University, Istanbul, Turkey"
 preferred-citation:
   type: article
-  title: "On some published benchmarks, reported TCR-epitope performance can be reproduced without the T-cell receptor, and only thirteen HLA alleles can be evaluated across them"
+  title: "What TCR-epitope benchmarks actually measure: receptor-free baselines and the limits of allele evaluability"
   status: submitted
   year: 2027
   authors:

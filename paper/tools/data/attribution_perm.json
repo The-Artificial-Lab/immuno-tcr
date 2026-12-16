@@ -1,0 +1,108 @@
+{
+  "generated_by": "paper/tools/attribution_perm.py",
+  "benchmark": "immuni-tcr-v2/backend/data/benchmarks/held_out_v1.csv",
+  "annot_col": "v_gene",
+  "n_perm": 10000,
+  "seed": 17,
+  "primary_pair": "v4_vs_v4b",
+  "comparisons": {
+    "v4_vs_combo1": {
+      "model_a": "v4",
+      "model_b": "combo1",
+      "path_a": "immuni-tcr-v2/backend/lab/results/evaluations/rowlevel/categorical_negs_v4_refrozen__held_out_v1.csv",
+      "path_b": "immuni-tcr-v2/backend/lab/results/evaluations/rowlevel/combo1__held_out_v1.csv",
+      "reproduces_manuscript_r": false,
+      "specs": {
+        ">=1pos": {
+          "n_epitopes": 62,
+          "r_obs": 0.7039,
+          "r_obs_3dec": 0.704,
+          "mean_gain_low_shortcut_half": -0.0324,
+          "mean_gain_high_shortcut_half": 0.2581,
+          "n_perm": 10000,
+          "seed": 17,
+          "null_mean": -0.0001,
+          "null_sd": 0.1289,
+          "null_q025": -0.2546,
+          "null_q975": 0.2521,
+          "null_min": -0.4444,
+          "null_max": 0.5051,
+          "null_max_abs": 0.5051,
+          "n_perm_ge_obs": 0,
+          "n_perm_ge_abs": 0,
+          "p_perm_one_sided": 0.0001,
+          "p_perm_two_sided": 0.0001
+        },
+        ">=5pos": {
+          "n_epitopes": 47,
+          "r_obs": 0.7963,
+          "r_obs_3dec": 0.796,
+          "mean_gain_low_shortcut_half": -0.0588,
+          "mean_gain_high_shortcut_half": 0.2375,
+          "n_perm": 10000,
+          "seed": 17,
+          "null_mean": -0.0013,
+          "null_sd": 0.1473,
+          "null_q025": -0.2909,
+          "null_q975": 0.2832,
+          "null_min": -0.4658,
+          "null_max": 0.5445,
+          "null_max_abs": 0.5445,
+          "n_perm_ge_obs": 0,
+          "n_perm_ge_abs": 0,
+          "p_perm_one_sided": 0.0001,
+          "p_perm_two_sided": 0.0001
+        }
+      }
+    },
+    "v4_vs_v4b": {
+      "model_a": "v4",
+      "model_b": "v4b",
+      "path_a": "immuni-tcr-v2/backend/lab/results/evaluations/rowlevel/categorical_negs_v4_refrozen__held_out_v1.csv",
+      "path_b": "immuni-tcr-v2/backend/lab/results/evaluations/rowlevel/categorical_only_v4b__held_out_v1.csv",
+      "reproduces_manuscript_r": true,
+      "specs": {
+        ">=1pos": {
+          "n_epitopes": 62,
+          "r_obs": 0.6378,
+          "r_obs_3dec": 0.638,
+          "mean_gain_low_shortcut_half": 0.0034,
+          "mean_gain_high_shortcut_half": 0.2635,
+          "n_perm": 10000,
+          "seed": 17,
+          "null_mean": -0.0007,
+          "null_sd": 0.1273,
+          "null_q025": -0.2492,
+          "null_q975": 0.2467,
+          "null_min": -0.4164,
+          "null_max": 0.4606,
+          "null_max_abs": 0.4606,
+          "n_perm_ge_obs": 0,
+          "n_perm_ge_abs": 0,
+          "p_perm_one_sided": 0.0001,
+          "p_perm_two_sided": 0.0001
+        },
+        ">=5pos": {
+          "n_epitopes": 47,
+          "r_obs": 0.7639,
+          "r_obs_3dec": 0.764,
+          "mean_gain_low_shortcut_half": -0.0188,
+          "mean_gain_high_shortcut_half": 0.237,
+          "n_perm": 10000,
+          "seed": 17,
+          "null_mean": 0.0011,
+          "null_sd": 0.1467,
+          "null_q025": -0.2824,
+          "null_q975": 0.288,
+          "null_min": -0.4796,
+          "null_max": 0.4936,
+          "null_max_abs": 0.4936,
+          "n_perm_ge_obs": 0,
+          "n_perm_ge_abs": 0,
+          "p_perm_one_sided": 0.0001,
+          "p_perm_two_sided": 0.0001
+        }
+      }
+    }
+  }
+}

@@ -60,7 +60,7 @@ recipe is lossless. Details: `immuni-tcr-v2/backend/data/release/README.md`.
 ```
 immuni-tcr-v2/backend/
   lab/scripts/            audit scripts (stdlib only, no torch needed)
-    leakage_table.py                per-epitope positive-rate dispersion + null bands
+    leakage_table.py                per-epitope positive-rate dispersion, null bands & Westfall-Young FWER
     shortcut_audit.py               metadata-only shortcut channels
     epitope_identity_baseline.py    learnable epitope-identity baseline
     epitope_rate_dispersion.py      rate dispersion (IQR) of a set
@@ -79,12 +79,16 @@ immuni-tcr-v2/backend/
                           score_checkpoint_on_csv.py
   configs/experiments/    the single production config (v4)
 paper/tools/
-  afnd_carrier_rates.py   per-population AFND carrier rates (derived JSON only)
+  afnd_carrier_rates.py   per-population AFND carrier rates + 95% CIs (derived JSON only)
+  fwer_audit.py           corpus-wide 23-dataset exact FWER checker & CSV audit CLI
+  attribution_perm.py     Test 2 epitope-permutation confidence bands (10,000 perms)
   requirements.txt        plotting dependencies (audit scripts are stdlib-only)
   make_figures_v3.py      manuscript figures, from paper/tools/data/*.json
   check_figures.py        figure acceptance tests (FIGURE_STANDARD.md section 3)
   data/                   our own measurement outputs (no third-party rows)
-    afnd_carrier_rates.json   derived 18-population AFND HLA coverage outputs
+    afnd_carrier_rates.json   derived 18-population AFND HLA coverage outputs & 95% CIs
+    attribution_perm.json     derived 10,000-perm Test 2 component-attribution null bands
+    fwer_audit.json           derived 23-dataset unified exact FWER & Westfall-Young outputs
     vj_perm/                  50--10,000 permutation CDR3b and V/J-only shuffles
 tools/immunotcr-audit/    pip-installable stdlib CLI package for D1--D6 & D8
 ```
