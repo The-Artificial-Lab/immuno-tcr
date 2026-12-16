@@ -26,10 +26,10 @@
   "HLA-B*57:01",
   "HLA-A*31:01"
  ],
- "hw_carrier_evaluable": 0.8302,
- "hw_carrier_unevaluable": 0.8086,
+ "hw_carrier_evaluable": 0.9232,
+ "hw_carrier_unevaluable": 0.8537,
  "hw_carrier_a0201_only": 0.36,
- "hw_carrier_all": 0.9675,
+ "hw_carrier_all": 0.9935,
  "per_benchmark": {
   "held_out_v1": {
    "HLA-A*02:01": 33,

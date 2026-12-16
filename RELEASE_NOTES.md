@@ -1,5 +1,13 @@
 # Release notes
 
+## v1.1.0 — corrected within-locus HWE, global 18-AFND coverage, V/J and high-permutation shuffles, and CLI audit package
+
+- **Corrected within-locus Hardy--Weinberg carrier formula:** `hw_carrier()` in `hla_population_coverage.py` and `population_evaluability.py` now sums mutually exclusive alleles per locus ($1 - \prod_L (1 - u_L)^2$) instead of treating same-locus alleles as independent draws, updating `hla_coverage_strict.json` (`0.8086` $\to$ `0.8537`) and `hla_sensitivity.json` (`ci95: [0.8485, 0.8588]`, cumulative `0.578` at 3 fixed alleles, `0.354` at 6).
+- **Global 18-population AFND HLA evaluability analysis:** added `paper/tools/afnd_carrier_rates.py` and derived coverage output `paper/tools/data/afnd_carrier_rates.json` (each population's own 2-field HLA-A/B/C alleles outside the global 13 strictly evaluable alleles: ABC HWE `99.99–100.0%`, single-locus Fréchet–Hoeffding lower bounds `99.7–100.0%`, HLA-A+B sensitivity `94.8–99.95%`, and carriers of any globally evaluable allele `58.7–97.4%`; raw AFND tables are not redistributed).
+- **Expanded permutation and V/J-only shuffle outputs:** added 50–10,000 permutation CDR3$\beta$ and V/J-only shuffle JSONs under `paper/tools/data/vj_perm/` and 10,000-permutation $I(\text{V-gene}; \text{epitope})$ results in `paper/tools/data/mi_vgene_perm.json`.
+- **Standalone stdlib CLI audit package & plotting dependencies:** added `tools/immunotcr-audit/` (CPU-only, Python standard library, unit tests) and `paper/tools/requirements.txt`.
+- **Updated authorship and release metadata:** updated `.zenodo.json` and `CITATION.cff` with all three authors and verified ORCIDs, and documented the `0.9343` oracle epitope-rate known limit of `annotation_balanced_v2` in `README.md`.
+
 ## v1.0.0 — first archived release
 
 The state of the code as submitted with the manuscript.

@@ -15,8 +15,8 @@ Method
    epitope).
 3. If an allele carries no evaluable epitope in any benchmark, performance for
    that allele is UNMEASURABLE.
-4. The population share follows from the Hardy-Weinberg carrier frequency:
-       P(at least one copy) = 1 - prod_i (1 - f_i)^2
+4. The population share follows from the within-locus Hardy-Weinberg carrier frequency:
+       P(at least one copy) = 1 - prod_L (1 - u_L)^2,  u_L = sum_{i in L} f_i
 
 IMPORTANT -- the limit of the claim
 -----------------------------------
@@ -113,10 +113,17 @@ def evaluable_alleles(path: str, strict: bool = True) -> collections.Counter:
 
 
 def hw_carrier(alleles, freq: dict[str, float]) -> float:
-    """Hardy-Weinberg: probability of carrying at least one copy."""
-    prod = 1.0
+    """Within-locus Hardy-Weinberg probability of carrying at least one copy.
+
+    Alleles at the same locus are mutually exclusive on a chromosome, so
+    u_L = sum_{i in L} f_i and P(at least one) = 1 - prod_L (1 - u_L)^2.
+    """
+    u: dict[str, float] = collections.defaultdict(float)
     for a in alleles:
-        prod *= (1 - freq.get(a, 0.0)) ** 2
+        u[a.split("*")[0]] += freq.get(a, 0.0)
+    prod = 1.0
+    for v in u.values():
+        prod *= (1 - v) ** 2
     return 1 - prod
 
 

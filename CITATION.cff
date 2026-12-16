@@ -1,27 +1,44 @@
 cff-version: 1.2.0
-message: "If you use this code or the release recipes, please cite the manuscript below."
-# NOTE: the author list is not final -- co-authors and CRediT roles are being settled before submission (see the manuscript).
+message: "If you use this code, derived outputs, or release recipes, please cite the manuscript below."
 title: "ImmunO-TCR: audit, boundary conditions and release recipes for TCR-epitope binding benchmarks"
 abstract: >-
-  Code, audit scripts and hashed release recipes behind the ImmunO-TCR
-  manuscript. No row-level third-party data is redistributed; see
-  DATA_LICENSE.md.
+  Code, audit scripts, derived measurement outputs, and hashed release recipes
+  behind the ImmunO-TCR manuscript. No row-level third-party data is
+  redistributed; see DATA_LICENSE.md.
 type: software
-version: 1.0.0
-date-released: "2026-12-10"
+version: 1.1.0
+date-released: "2026-12-16"
 license: MIT
 doi: "10.5281/zenodo.25050512"
 repository-code: "https://github.com/The-Artificial-Lab/immuno-tcr"
 authors:
   - family-names: Abdukodirov
     given-names: Abdullokh
-    affiliation: "Biruni University"
+    orcid: "https://orcid.org/0009-0009-6369-0874"
+    affiliation: "Department of Computer Engineering, Biruni University, Istanbul, Turkey"
+  - family-names: Mutlu
+    given-names: Miray Sude
+    orcid: "https://orcid.org/0009-0000-5974-0044"
+    affiliation: "Department of Computer Engineering, Biruni University, Istanbul, Turkey"
+  - family-names: Yelekçi
+    given-names: Kemal
+    orcid: "https://orcid.org/0000-0002-0052-4926"
+    affiliation: "Department of Molecular Biology and Genetics, Kadir Has University, Istanbul, Turkey"
 preferred-citation:
   type: article
-  title: "ImmunO-TCR: audit, boundary conditions and release recipes for TCR-epitope binding benchmarks"
+  title: "On some published benchmarks, reported TCR-epitope performance can be reproduced without the T-cell receptor, and only thirteen HLA alleles can be evaluated across them"
   status: submitted
   year: 2027
   authors:
     - family-names: Abdukodirov
       given-names: Abdullokh
-      affiliation: "Biruni University"
+      orcid: "https://orcid.org/0009-0009-6369-0874"
+      affiliation: "Department of Computer Engineering, Biruni University, Istanbul, Turkey"
+    - family-names: Mutlu
+      given-names: Miray Sude
+      orcid: "https://orcid.org/0009-0000-5974-0044"
+      affiliation: "Department of Computer Engineering, Biruni University, Istanbul, Turkey"
+    - family-names: Yelekçi
+      given-names: Kemal
+      orcid: "https://orcid.org/0000-0002-0052-4926"
+      affiliation: "Department of Molecular Biology and Genetics, Kadir Has University, Istanbul, Turkey"

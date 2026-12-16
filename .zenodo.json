@@ -1,13 +1,24 @@
 {
   "upload_type": "software",
   "title": "ImmunO-TCR: audit, boundary conditions and release recipes for TCR-epitope binding benchmarks",
-  "description": "<p>Audit scripts, hashed release recipes and figure tools behind the ImmunO-TCR manuscript.</p><p><strong>No row-level third-party data is redistributed from this deposit.</strong> The two evaluation sets are published as hashed <em>recipes</em>: each row carries a 16-hex prefix of <code>sha256(source|cdr3b|epitope)</code> plus source, label, pair origin and multiplicity. A user who already holds the original sources can rebuild the sets exactly with <code>lab/scripts/release/rebuild_from_recipe.py</code>; the lossless round trip was measured at 7,826/7,826 rows. Per-source terms, including the internal inconsistency in the VDJdb licence files and the sources that declare no licence at all, are documented in <code>DATA_LICENSE.md</code>.</p><p><strong>Licences.</strong> Zenodo records a single licence for a deposit; this one is MIT, which covers the software. Our own measurement outputs (the JSON files under <code>paper/tools/data/</code>, composition tables and null bands) and the hashed recipe tables are released under CC BY 4.0, as stated in <code>README.md</code> and <code>DATA_LICENSE.md</code>. Neither licence grants any right over a third-party dataset, none of which is contained in this deposit.</p><p>Model checkpoints are not part of this deposit.</p>",
+  "description": "<p>Audit scripts, hashed release recipes, derived measurement outputs, and figure tools behind the ImmunO-TCR manuscript.</p><p><strong>v1.1.0 update:</strong> corrects the Hardy--Weinberg carrier arithmetic to the within-locus formula (80.9% to 85.4% for the Turkish reference profile), adds population-specific global 18-population AFND coverage outputs and script (<code>paper/tools/afnd_carrier_rates.py</code>, <code>paper/tools/data/afnd_carrier_rates.json</code>), adds 50--10,000 permutation CDR3&beta; and V/J-only shuffle outputs under <code>paper/tools/data/vj_perm/</code> and <code>paper/tools/data/mi_vgene_perm.json</code>, adds plotting dependencies in <code>paper/tools/requirements.txt</code>, and bundles the stdlib-only <code>tools/immunotcr-audit</code> CLI package.</p><p><strong>No row-level third-party data is redistributed from this deposit.</strong> The two evaluation sets are published as hashed <em>recipes</em>: each row carries a 16-hex prefix of <code>sha256(source|cdr3b|epitope)</code> plus source, label, pair origin and multiplicity. A user who already holds the original sources can rebuild the sets exactly with <code>lab/scripts/release/rebuild_from_recipe.py</code>; the lossless round trip was measured at 7,826/7,826 rows. Per-source terms, including the internal inconsistency in the VDJdb licence files and the sources that declare no licence at all, are documented in <code>DATA_LICENSE.md</code>.</p><p><strong>Licences.</strong> Zenodo records a single licence for a deposit; this one is MIT, which covers the software. Our own measurement outputs (the JSON files under <code>paper/tools/data/</code>, composition tables and null bands) and the hashed recipe tables are released under CC BY 4.0, as stated in <code>README.md</code> and <code>DATA_LICENSE.md</code>. Neither licence grants any right over a third-party dataset, none of which is contained in this deposit.</p><p>Model checkpoints are not part of this deposit.</p>",
   "license": "mit",
   "access_right": "open",
   "creators": [
     {
       "name": "Abdukodirov, Abdullokh",
-      "affiliation": "Biruni University"
+      "affiliation": "Department of Computer Engineering, Biruni University, Istanbul, Turkey",
+      "orcid": "0009-0009-6369-0874"
+    },
+    {
+      "name": "Mutlu, Miray Sude",
+      "affiliation": "Department of Computer Engineering, Biruni University, Istanbul, Turkey",
+      "orcid": "0009-0000-5974-0044"
+    },
+    {
+      "name": "Yelekçi, Kemal",
+      "affiliation": "Department of Molecular Biology and Genetics, Kadir Has University, Istanbul, Turkey",
+      "orcid": "0000-0002-0052-4926"
     }
   ],
   "keywords": [
@@ -15,6 +26,8 @@
     "benchmark auditing",
     "data leakage",
     "metadata shortcuts",
+    "evaluability",
+    "HLA coverage",
     "reproducibility",
     "immunoinformatics"
   ],

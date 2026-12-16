@@ -53,6 +53,8 @@ report alongside your numbers, not a bug. A round-trip test on 2026-12-05
 matched 7,826/7,826 with multiset equality over eight columns, so the
 recipe is lossless. Details: `immuni-tcr-v2/backend/data/release/README.md`.
 
+> **Known limit (`annotation_balanced_v2`):** While all seven metadata-availability and TCR channels sit inside chance on this recipe (e.g. V-gene-only baseline `0.5000`), per-epitope positive rates were not balanced: an oracle per-epitope-rate predictor scores **`0.9343`** against a null band of `0.0193` (see manuscript §3.3). Do not evaluate seen-epitope models on it silently without reporting this capacity.
+
 ## Layout
 
 ```
@@ -77,9 +79,14 @@ immuni-tcr-v2/backend/
                           score_checkpoint_on_csv.py
   configs/experiments/    the single production config (v4)
 paper/tools/
+  afnd_carrier_rates.py   per-population AFND carrier rates (derived JSON only)
+  requirements.txt        plotting dependencies (audit scripts are stdlib-only)
   make_figures_v3.py      manuscript figures, from paper/tools/data/*.json
   check_figures.py        figure acceptance tests (FIGURE_STANDARD.md section 3)
   data/                   our own measurement outputs (no third-party rows)
+    afnd_carrier_rates.json   derived 18-population AFND HLA coverage outputs
+    vj_perm/                  50--10,000 permutation CDR3b and V/J-only shuffles
+tools/immunotcr-audit/    pip-installable stdlib CLI package for D1--D6 & D8
 ```
 
 ## Running the audits

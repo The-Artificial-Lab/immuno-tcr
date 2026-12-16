@@ -17,8 +17,8 @@ Method
 2. **Population frequencies:** the official data file of the IEDB Population
    Coverage tool (239 populations, HLA class I). The pickle is opened with a
    **restricted loader** -- only `collections.OrderedDict` is accepted.
-3. **Population share:** the Hardy-Weinberg carrier frequency,
-   `P(at least one copy) = 1 - prod_i (1-f_i)^2`.
+3. **Population share:** the within-locus Hardy-Weinberg carrier frequency,
+   `P(at least one copy) = 1 - prod_L (1 - u_L)^2`, where `u_L = sum_{i in L} f_i`.
 
 The limit of the claim
 ----------------------
@@ -86,9 +86,13 @@ def evaluable_alleles(spec: str) -> tuple[set[str], str]:
 
 
 def hw_carrier(alleles, freq: dict[str, float]) -> float:
-    prod = 1.0
+    """Within-locus Hardy-Weinberg probability of carrying at least one copy."""
+    u: dict[str, float] = collections.defaultdict(float)
     for a in alleles:
-        prod *= (1 - freq.get(a, 0.0)) ** 2
+        u[a.split("*")[0]] += freq.get(a, 0.0)
+    prod = 1.0
+    for v in u.values():
+        prod *= (1 - v) ** 2
     return 1 - prod
 
 

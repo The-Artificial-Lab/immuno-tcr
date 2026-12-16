@@ -1,0 +1,4 @@
+# Core audit, verification, and reconstruction scripts use the Python
+# standard library only (tested on Python >= 3.10).
+# Figure generation scripts require:
+matplotlib>=3.8,<4.0
