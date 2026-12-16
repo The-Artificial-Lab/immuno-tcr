@@ -37,23 +37,17 @@ MARK_ROLES = ("ink", "muted", "accent", "rule-solid")
 # what else carries that distinction besides colour. None = colour only (in
 # which case the pair MUST separate in greyscale).
 DOUBLE_ENCODING = {
-    "fig1 (sliver + field)": {
-        ("accent", "rule-solid"): "the slice is a WEDGE, the ground a CIRCLE (shape)",
-        ("muted", "rule-solid"):  "dot SIZE is the effect size (area)",
-        ("accent", "muted"):      "accent is a LINE, the data are DOTS (mark type)",
+    "fig1A (23-file leakage scan)": {
+        ("accent", "ink"):       "our own datasets are also labelled 'ours:' on the y-axis",
+        ("ink", "rule-solid"):   "vertical zero line separates above-band marks from within-chance shading",
+        ("muted", "ink"):        "channel type is encoded by marker shape; direction by open/filled mark",
     },
-    "fig2 (epitope-only)": {
-        ("ink", "muted"):   "different x position (categorical axis)",
-        ("accent", "muted"): "different x position + mean bar",
+    "fig1B (boundary heuristic)": {
+        ("ink", "rule-solid"):   "seen vs unseen encoded by filled vs open circles; counterexample P4 is a square",
     },
-    "fig3 (population)": {
-        ("accent", "rule-solid"): "POSITION in the unit grid (filled/empty block)",
-    },
-    "fig4 (cascade)": {
-        ("accent", "muted"): "the leaking hole has a FLOW shape, the other does not",
-    },
-    "fig5 (cut-off)": {
-        ("accent", "muted"): "position ABOVE/BELOW the cut-off line",
+    "fig2 (7-model shuffle dumbbell)": {
+        ("accent", "ink"):       "V/J-only shuffle uses triangle marker vs circle for original/CDR3b-shuffled",
+        ("muted", "ink"):        "receptor-free baseline uses vertical tick vs circle markers",
     },
 }
 

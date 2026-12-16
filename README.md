@@ -11,16 +11,19 @@ needs for reproducibility. Files were copied without git history, so no
 earlier state of the project is carried over. The private development
 repository is not published.
 
-> Status: pre-submission. Numbers below are produced by the scripts in this
-> repository; see `paper/tools/data/*.json` for the raw outputs they read.
+> Status: submission-ready (v1.3.0; archived on Zenodo). Numbers below are produced
+> by the scripts in this repository; see `paper/tools/data/*.json` for the raw
+> outputs they read.
 
 ## No row-level data is distributed here
 
 The three sources behind our evaluation sets (VDJdb, Adaptive MIRA /
 ImmuneCODE, McPAS-TCR) do not permit redistribution of derived row-level
-data -- VDJdb's licence carries an ND clause, the other two declare no
-licence at all. See `DATA_LICENSE.md` for the full chain, with the file and
-date each licence was read from.
+data -- VDJdb's licence carries an ND clause, Adaptive MIRA / ImmuneCODE
+declares no open licence and is governed by Terms of Use (controlling
+COVID-19 IR Terms unread), and McPAS-TCR declares no open licence
+(citation requested). See `DATA_LICENSE.md` for the full chain, with the
+file and date each licence was read from.
 
 So we publish a **recipe, not the data**:
 
@@ -83,12 +86,18 @@ paper/tools/
   fwer_audit.py           corpus-wide 23-dataset exact FWER checker & CSV audit CLI
   attribution_perm.py     Test 2 epitope-permutation confidence bands (10,000 perms)
   requirements.txt        plotting dependencies (audit scripts are stdlib-only)
-  make_figures_v3.py      manuscript figures, from paper/tools/data/*.json
-  check_figures.py        figure acceptance tests (FIGURE_STANDARD.md section 3)
+  make_figure1.py         manuscript Figure 1: 23-file leakage scan + boundary heuristic
+  make_figure2.py         manuscript Figure 2: 7-model CDR3b and V/J shuffle dumbbell
+  check_figures.py        figure acceptance tests (contrast, greyscale, colour blindness)
   data/                   our own measurement outputs (no third-party rows)
     afnd_carrier_rates.json   derived 18-population AFND HLA coverage outputs & 95% CIs
     attribution_perm.json     derived 10,000-perm Test 2 component-attribution null bands
+    boundary_table.json       derived 7-pair boundary-heuristic summary
+    boundary_extension.json   derived 12-pair boundary-rule extension + diagnostic summary
+    external_sets_batch1.json derived leakage channels for external splits (batch 1)
+    external_sets_batch2.json derived leakage channels for external splits (batch 2)
     fwer_audit.json           derived 23-dataset unified exact FWER & Westfall-Young outputs
+    leakage_null_bands.json   derived leakage channels for core 14 datasets
     vj_perm/                  50--10,000 permutation CDR3b and V/J-only shuffles
 tools/immunotcr-audit/    pip-installable stdlib CLI package for D1--D6 & D8
 ```
@@ -99,6 +108,10 @@ Everything in `lab/scripts/` other than `score_checkpoint_on_csv.py` is
 Python standard library only -- no torch, no model, no GPU:
 
 ```bash
+python paper/tools/fwer_audit.py --check
+python paper/tools/attribution_perm.py --check
+python paper/tools/afnd_carrier_rates.py --check
+
 cd immuni-tcr-v2/backend
 python lab/scripts/leakage_table.py --help
 python lab/scripts/shortcut_audit.py --csv <your rebuilt set> --json out.json
@@ -111,8 +124,9 @@ without ever touching ours.
 Figures:
 
 ```bash
-pip install matplotlib numpy pandas scipy scikit-learn pillow
-python paper/tools/make_figures_v3.py --outdir figures/
+pip install -r paper/tools/requirements.txt
+python paper/tools/make_figure1.py
+python paper/tools/make_figure2.py
 python paper/tools/check_figures.py
 ```
 
